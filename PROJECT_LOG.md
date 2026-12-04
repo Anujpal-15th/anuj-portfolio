@@ -21,6 +21,12 @@ Update this file whenever something is done, decided or planned.
 
 ## History
 
+### 2026-12-05 — Card details and photo clearly readable
+- Card is 14% bigger on screen (about 225 × 330 px on desktop).
+- Front redesigned for legibility: larger photo with a frame, name 80px, role and degree bolder and darker, stack on a navy strip in white, web address bold.
+- Card faces now print in their exact colours (no lighting added on top, which washed them out), with a slight darkening as the card turns so it still looks 3D. Texture at 2x resolution.
+- Removed the "Drag the card" tooltip that covered the photo.
+
 ### 2026-12-05 — Card swings over the text, words get knocked aside; crisper card
 - The card was cut off at the edge of its own box ("hiding behind the text"). Now its canvas covers the whole hero at full page width, so the card can swing over the intro.
 - Words the card touches are pushed out of its way, tilted, then spring back to their place (162 words; links stay whole so their underline survives). Off for "reduce motion".

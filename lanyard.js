@@ -25,7 +25,7 @@ async function init() {
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
   const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
   camera.position.set(0, 0, 16);
-  const key = new THREE.DirectionalLight(0xffffff, 1.1);
+  const key = new THREE.DirectionalLight(0xffffff, 0.75);   // soft light: no white glare across the print
   key.position.set(3, 5, 6);
   scene.add(key, new THREE.AmbientLight(0xffffff, 0.35));
 
@@ -34,7 +34,7 @@ async function init() {
   const photo = await loadImage('assets/photo.jpg');
 
   // ---------- card ----------
-  const CW = 1.75, CH = 2.6;               // card size in world units
+  const CW = 2.0, CH = 2.97;               // card size in world units (about 225 x 330 px on desktop)
   const card = new THREE.Group();
   const front = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), cardMaterial(drawFront(photo)));
   const back = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), cardMaterial(drawBack()));
@@ -183,6 +183,9 @@ async function init() {
     basis.makeBasis(xAxis, up, zAxis);
     card.quaternion.setFromRotationMatrix(basis).multiply(spin.setFromAxisAngle(Y_AXIS, yaw));
     card.position.copy(C);
+    const face = Math.abs(Math.cos(yaw));
+    front.material.color.setScalar(0.8 + 0.2 * face);
+    back.material.color.setScalar(0.8 + 0.2 * face);
 
     // band: smooth curve through the rope, a flat ribbon facing the camera, ending at the clip ring
     card.updateMatrixWorld();
@@ -363,14 +366,10 @@ function loadImage(src) {
 function cardMaterial(cnv) {
   const tex = new THREE.CanvasTexture(cnv);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  // matte print: the texture also glows a little on its own, so the photo and text keep their true
-  // colours under any light angle; only a faint coat of gloss for a plastic-card feel
-  return new THREE.MeshPhysicalMaterial({
-    map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.55,
-    transparent: true, alphaTest: 0.5, roughness: 0.6, envMapIntensity: 0.3,
-    clearcoat: 0.18, clearcoatRoughness: 0.4,
-  });
+  tex.anisotropy = 16;
+  // the printed face shows its exact colours (no light added on top, which washed it out);
+  // the frame loop darkens it slightly as the card turns away, so it still reads as 3D
+  return new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.5, toneMapped: false });
 }
 
 function roundRect(g, x, y, w, h, r) {
@@ -381,9 +380,9 @@ function roundRect(g, x, y, w, h, r) {
 
 function blank() {
   const c = document.createElement('canvas');
-  c.width = 1050; c.height = 1560;           // 1.5x the layout size below, for a crisp print on retina screens
+  c.width = 1400; c.height = 2080;           // 2x the layout size below, for a crisp print on retina screens
   const g = c.getContext('2d');
-  g.scale(1.5, 1.5);
+  g.scale(2, 2);
   roundRect(g, 0, 0, 700, 1040, 46);
   g.clip();
   return [c, g];
@@ -392,49 +391,51 @@ function blank() {
 const INK = '#22252B', COBALT = '#2D4FA8', AMBER = '#E8A33D', NAVY = '#1C2133', PAPER = '#FBFAF7';
 
 function drawFront(photo) {
+  // layout is 700 x 1040; every line is sized and coloured to stay readable at about 220px on screen
   const [c, g] = blank();
   g.fillStyle = PAPER; g.fillRect(0, 0, 700, 1040);
   // header band
-  g.fillStyle = NAVY; g.fillRect(0, 0, 700, 190);
-  g.fillStyle = '#FFFFFF'; g.font = '800 54px Archivo, Arial, sans-serif'; g.textBaseline = 'middle';
-  g.fillText('anuj', 56, 118);
-  g.fillStyle = AMBER; g.beginPath(); g.arc(56 + g.measureText('anuj').width + 16, 132, 9, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#AEB4C4'; g.font = '500 24px Inter, Arial, sans-serif'; g.textAlign = 'right';
-  g.fillText('ENGINEER ID · 2026', 644, 118); g.textAlign = 'left';
+  g.fillStyle = NAVY; g.fillRect(0, 0, 700, 168);
+  g.textBaseline = 'middle';
+  g.fillStyle = '#FFFFFF'; g.font = '800 60px Archivo, Arial, sans-serif';
+  g.fillText('anuj', 50, 106);
+  g.fillStyle = AMBER; g.beginPath(); g.arc(50 + g.measureText('anuj').width + 17, 122, 10, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#FFFFFF'; g.font = '700 26px Inter, Arial, sans-serif'; g.textAlign = 'right';
+  g.fillText('ENGINEER ID · 2026', 650, 106); g.textAlign = 'left';
   // slot for the clip
   g.globalCompositeOperation = 'destination-out';
-  roundRect(g, 290, 34, 120, 26, 13); g.fill();
+  roundRect(g, 290, 30, 120, 26, 13); g.fill();
   g.globalCompositeOperation = 'source-over';
-  // photo
-  const px = 150, py = 240, pw = 400, ph = 420;
-  g.save(); roundRect(g, px, py, pw, ph, 28); g.clip();
+  // photo: large, with a thin frame
+  const px = 120, py = 200, pw = 460, ph = 480;
+  g.fillStyle = '#D9DCE3'; roundRect(g, px - 4, py - 4, pw + 8, ph + 8, 30); g.fill();
+  g.save(); roundRect(g, px, py, pw, ph, 26); g.clip();
   if (photo) {
-    const s = Math.max(pw / photo.width, ph / photo.height);
-    g.drawImage(photo, px + (pw - photo.width * s) / 2, py + (ph - photo.height * s) / 2, photo.width * s, photo.height * s);
+    const sc = Math.max(pw / photo.width, ph / photo.height);
+    g.drawImage(photo, px + (pw - photo.width * sc) / 2, py + (ph - photo.height * sc) / 2, photo.width * sc, photo.height * sc);
   } else {
     const grad = g.createLinearGradient(px, py, px + pw, py + ph);
     grad.addColorStop(0, COBALT); grad.addColorStop(1, '#16255A');
     g.fillStyle = grad; g.fillRect(px, py, pw, ph);
-    g.fillStyle = 'rgba(255,255,255,.92)'; g.font = '800 150px Archivo, Arial, sans-serif'; g.textAlign = 'center';
+    g.fillStyle = 'rgba(255,255,255,.92)'; g.font = '800 160px Archivo, Arial, sans-serif'; g.textAlign = 'center';
     g.fillText('AP', px + pw / 2, py + ph / 2 + 6); g.textAlign = 'left';
   }
   g.restore();
-  // name and role
-  g.textAlign = 'center'; g.fillStyle = INK; g.font = '800 64px Archivo, Arial, sans-serif';
-  g.fillText('ANUJ PAL', 350, 730);
-  g.fillStyle = COBALT; g.font = '600 32px Inter, Arial, sans-serif';
-  g.fillText('Java Backend Developer', 350, 788);
-  g.fillStyle = '#5A5F6A'; g.font = '500 24px Inter, Arial, sans-serif';
-  g.fillText('B.Tech CSE (AI & ML) · AKTU · 2027', 350, 834);
-  // stack line
-  g.fillStyle = INK; g.font = '600 22px Inter, Arial, sans-serif';
-  g.fillText('JAVA  ·  SPRING BOOT  ·  POSTGRESQL  ·  DOCKER', 350, 892);
-  // barcode-like strip and address
-  g.fillStyle = INK;
-  let x = 120; const seed = 'anujpal.vercel.app';
-  for (let i = 0; x < 580; i++) { const w = 2 + (seed.charCodeAt(i % seed.length) % 4) * 2; if (i % 2 === 0) g.fillRect(x, 936, w, 46); x += w + 3; }
-  g.fillStyle = '#5A5F6A'; g.font = '500 20px Inter, Arial, sans-serif';
-  g.fillText('anujpal.vercel.app', 350, 1010);
+  // name, role, degree: large and dark
+  g.textAlign = 'center';
+  g.fillStyle = INK; g.font = '800 80px Archivo, Arial, sans-serif';
+  g.fillText('ANUJ PAL', 350, 752);
+  g.fillStyle = COBALT; g.font = '700 40px Inter, Arial, sans-serif';
+  g.fillText('Java Backend Developer', 350, 818);
+  g.fillStyle = '#22252B'; g.font = '600 31px Inter, Arial, sans-serif';
+  g.fillText('B.Tech CSE (AI & ML) · AKTU · 2027', 350, 866);
+  // stack strip
+  g.fillStyle = NAVY; g.fillRect(0, 906, 700, 62);
+  g.fillStyle = '#FFFFFF'; g.font = '700 25px Inter, Arial, sans-serif';
+  g.fillText('JAVA · SPRING BOOT · POSTGRESQL · DOCKER', 350, 938);
+  // address
+  g.fillStyle = INK; g.font = '700 28px Inter, Arial, sans-serif';
+  g.fillText('anujpal.vercel.app', 350, 1003);
   g.textAlign = 'left';
   return c;
 }

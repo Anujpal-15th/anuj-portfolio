@@ -21,6 +21,14 @@ Update this file whenever something is done, decided or planned.
 
 ## History
 
+### 2026-12-05 — ID card and band redesign (modern, after Dribbble e-ID cards)
+- Looked at dribbble.com "electronic ID card" shots for patterns: photo beside a QR code, label/value grid, validity badge.
+- New card: dark ink with a cobalt glow and dot grid, holographic foil edge and a soft rainbow sheen that slides as the card tilts and turns.
+- Front: "anuj." + DEVELOPER ID pill, photo next to a **real QR code** to anujpal.vercel.app (vendored `qrcode-generator` 1.4.4, MIT), OPEN TO WORK badge, ID AP-2027-JAVA, big expanded ANUJ PAL, amber role, grid (Stack, Database, Education, Graduates), `$ open anujpal.vercel.app` footer.
+- Back: "If found, please hire.", a small Java `record` code block, contacts.
+- Band: woven cobalt strap with stitched edges, mono print "ANUJPAL.VERCEL.APP ✦ OPEN TO WORK", true proportions. Clip: metal capsule, pin and ring.
+- Added JetBrains Mono for the card's mono text.
+
 ### 2026-12-05 — Card details and photo clearly readable
 - Card is 14% bigger on screen (about 225 × 330 px on desktop).
 - Front redesigned for legibility: larger photo with a frame, name 80px, role and degree bolder and darker, stack on a navy strip in white, web address bold.

@@ -10,7 +10,6 @@ Update this file whenever something is done, decided or planned.
 
 ## Open / next
 
-- [ ] Confirm the "card pushes the text away" effect, then build it (card swings over the intro, words scatter and settle back)
 - [ ] Pin repos on GitHub: `codesense-ai`, `mentorlens`, `virtual-study-cafe`, `anuj-portfolio` (manual: "Customize your pins")
 - [ ] Decide which of `campus-connect`, `Gallery`, `Online-Exam-System`, `taskmanager`, `GradeCalculator`, `Protfolio-website` go in the vibe-coded section
 - [ ] Fix the résumé: summary says Razorpay, the e-commerce project says PayU
@@ -21,6 +20,13 @@ Update this file whenever something is done, decided or planned.
 ---
 
 ## History
+
+### 2026-12-05 — Card swings over the text, words get knocked aside; crisper card
+- The card was cut off at the edge of its own box ("hiding behind the text"). Now its canvas covers the whole hero at full page width, so the card can swing over the intro.
+- Words the card touches are pushed out of its way, tilted, then spring back to their place (162 words; links stay whole so their underline survives). Off for "reduce motion".
+- The canvas ignores the mouse, so links and text under it still work; the page only takes over when you press on the card. On phones the page scrolls normally unless you hold the card.
+- Card looked washed out: removed filmic tone mapping, made the print matte with its own light, cut the gloss, and doubled the texture sharpness (1.5x). Photo and colours now show true.
+- Phone layout: more room so the whole card is visible.
 
 ### 2026-12-04 — Photo on the ID card
 - Added `assets/photo.jpg`: the front-facing photo, cropped to head and shoulders (760×796).

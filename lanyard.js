@@ -3,25 +3,29 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 
+// The canvas covers the whole hero, so the card can swing over the intro text;
+// words it hits get knocked aside and spring back. The #badge element only reserves
+// the card's resting column and marks where the band hangs from.
 const stage = document.getElementById('badge');
-if (stage) init().catch(() => stage.remove());
+const hero = stage && stage.closest('.hero');
+if (stage && hero) init().catch(() => { document.querySelector('.badge-canvas')?.remove(); });
 
 async function init() {
   const canvas = document.createElement('canvas');
+  canvas.className = 'badge-canvas';
   canvas.setAttribute('aria-hidden', 'true');
-  stage.append(canvas);
+  hero.append(canvas);
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.NoToneMapping;   // keep the printed colours true (filmic mapping washed the photo out)
 
   const scene = new THREE.Scene();
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
   const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
   camera.position.set(0, 0, 16);
-  const key = new THREE.DirectionalLight(0xffffff, 1.4);
+  const key = new THREE.DirectionalLight(0xffffff, 1.1);
   key.position.set(3, 5, 6);
   scene.add(key, new THREE.AmbientLight(0xffffff, 0.35));
 
@@ -79,35 +83,44 @@ async function init() {
   let dragging = false, yaw = 0, yawVel = 0, lastX = 0;
   const pickables = [front, back, edge, clip];
 
+  // The canvas ignores the mouse (pointer-events: none) so text and links under it keep working;
+  // the page listens instead and only takes over when the pointer is on the card.
   const toNdc = (e) => {
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
   };
-  canvas.addEventListener('pointerdown', (e) => {
-    toNdc(e);
-    if (!ray.intersectObjects(pickables, false).length) return;
-    dragging = true; lastX = e.clientX;
+  const onCard = (e) => { toNdc(e); return ray.intersectObjects(pickables, false).length > 0; };
+  let dragged = false, cursorOn = false;
+  addEventListener('pointerdown', (e) => {
+    if (e.button > 0 || e.target.closest('header, .menu') || !onCard(e)) return;
+    e.preventDefault();                       // no text selection while dragging
+    dragging = true; dragged = false; lastX = e.clientX;
     ray.ray.intersectPlane(plane, hit);
     grabOffset.copy(C).sub(hit);
     target.copy(C);
-    canvas.setPointerCapture(e.pointerId);
-    canvas.style.cursor = 'grabbing';
+    document.documentElement.classList.add('grabbing');
   });
-  canvas.addEventListener('pointermove', (e) => {
-    toNdc(e);
+  addEventListener('pointermove', (e) => {
     if (dragging) {
+      toNdc(e);
       if (ray.ray.intersectPlane(plane, hit)) target.copy(hit).add(grabOffset);
       yawVel += (e.clientX - lastX) * 0.0016; lastX = e.clientX;
-    } else {
-      canvas.style.cursor = ray.intersectObjects(pickables, false).length ? 'grab' : '';
+      dragged = true;
+    } else if (e.pointerType === 'mouse') {
+      const on = onCard(e) && !e.target.closest('header, .menu');
+      if (on !== cursorOn) { cursorOn = on; document.documentElement.classList.toggle('grab', on); }
     }
   });
-  const release = () => { dragging = false; canvas.style.cursor = ''; };
-  canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
-  // on touch screens, stop the page from scrolling only while the card is held
-  canvas.addEventListener('touchmove', (e) => { if (dragging) e.preventDefault(); }, { passive: false });
+  const release = () => { if (!dragging) return; dragging = false; document.documentElement.classList.remove('grabbing'); };
+  addEventListener('pointerup', release);
+  addEventListener('pointercancel', release);
+  // a drag that ends over a link must not also follow that link
+  addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
+  // on touch screens the page scrolls normally, except while the card is held
+  const holdTouch = (e) => { if (dragging) e.preventDefault(); };
+  addEventListener('touchstart', holdTouch, { passive: false });
+  addEventListener('touchmove', holdTouch, { passive: false });
 
   // ---------- simulation ----------
   const G = new THREE.Vector3(0, -16, 0), tmp = new THREE.Vector3(), d = new THREE.Vector3();
@@ -192,35 +205,140 @@ async function init() {
   }
 
   // ---------- loop, sizing, pausing ----------
-  function resize() {
-    const w = stage.clientWidth, h = stage.clientHeight;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+  // ---------- placement: canvas spans the page width and the hero height ----------
+  let W = 1, H = 1, ppu = 112;                 // ppu: pixels per world unit, keeps the card the same size
+  const placeCanvas = () => {
+    const hr = hero.getBoundingClientRect(), br = stage.getBoundingClientRect();
+    W = document.documentElement.clientWidth;
+    H = Math.max(hr.bottom, br.bottom) - br.top + 80;
+    ppu = W >= 1000 ? 112 : 96;
+    Object.assign(canvas.style, { left: `${-hr.left}px`, top: `${br.top - hr.top}px`, width: `${W}px`, height: `${H}px` });
+    renderer.setSize(W, H, false);
+    camera.aspect = W / H;
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(H / ppu / 2 / camera.position.z));
     camera.updateProjectionMatrix();
-    // frame the band's top at the top edge of the stage
-    camera.position.y = anchor.y - Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+    // the band hangs from the top centre of the card's column
+    const ax = (br.left + br.width / 2 - W / 2) / ppu, ay = H / 2 / ppu;
+    const dx = ax - anchor.x, dy = ay - anchor.y;
+    if (dx || dy) {
+      [...pts, ...prev, C, Cprev, target].forEach((v) => { v.x += dx; v.y += dy; });
+      anchor.set(ax, ay, 0);
+    }
+    cacheWords();
+  };
+  const toPx = (v, out) => out.set(v.x * ppu + W / 2, H / 2 - v.y * ppu);
+
+  // ---------- words the card can knock aside ----------
+  // Every word of the intro becomes its own span; links stay whole so their underline survives.
+  const words = [];
+  if (!calm) {
+    const wrap = (node) => {
+      [...node.childNodes].forEach((ch) => {
+        if (ch.nodeType === Node.TEXT_NODE) {
+          const frag = document.createDocumentFragment();
+          ch.textContent.split(/(\s+)/).forEach((part) => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { frag.append(part); return; }
+            const w = document.createElement('span'); w.className = 'kw'; w.textContent = part; frag.append(w);
+          });
+          ch.replaceWith(frag);
+        } else if (ch.nodeType === Node.ELEMENT_NODE) {
+          if (ch.tagName === 'A') ch.classList.add('kw');
+          else if (!ch.classList.contains('w')) wrap(ch);
+        }
+      });
+    };
+    hero.querySelectorAll('.read > p').forEach(wrap);
+    hero.querySelectorAll('.read .headline .w, .read .kw').forEach((el) => {
+      el.classList.add('kw');
+      words.push({ el, x: 0, y: 0, hw: 0, hh: 0, ox: 0, oy: 0, vx: 0, vy: 0, r: 0, vr: 0, live: false });
+    });
   }
-  new ResizeObserver(resize).observe(stage);
-  resize();
+  function cacheWords() {
+    const cr = canvas.getBoundingClientRect();
+    words.forEach((w) => {
+      w.el.style.transform = ''; w.ox = w.oy = w.vx = w.vy = w.r = w.vr = 0; w.live = false;
+      const r = w.el.getBoundingClientRect();
+      w.x = r.left + r.width / 2 - cr.left; w.y = r.top + r.height / 2 - cr.top; w.hw = r.width / 2; w.hh = r.height / 2;
+    });
+  }
+
+  const corners = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const LOCAL = [[-CW / 2, CH / 2], [CW / 2, CH / 2], [CW / 2, -CH / 2], [-CW / 2, -CH / 2]];
+  const quad = [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()];
+  const cpx = new THREE.Vector2(), cpxPrev = new THREE.Vector2(), cvel = new THREE.Vector2();
+  let haveCpx = false;
+  const inside = (x, y, pad) => {
+    // point inside the card's on-screen quad, grown by pad pixels
+    let sign = 0;
+    for (let i = 0; i < 4; i++) {
+      const a = quad[i], b = quad[(i + 1) % 4];
+      const ex = b.x - a.x, ey = b.y - a.y, len = Math.hypot(ex, ey) || 1;
+      const side = (ex * (y - a.y) - ey * (x - a.x)) / len;   // signed distance to the edge
+      const s = Math.sign(side) || 1;
+      if (sign === 0) sign = s;
+      if (s !== sign && Math.abs(side) > pad) return false;
+    }
+    return true;
+  };
+  function knock(dt) {
+    if (!words.length) return;
+    card.updateMatrixWorld();
+    LOCAL.forEach(([x, y], i) => toPx(corners[i].set(x, y, 0).applyMatrix4(card.matrixWorld), quad[i]));
+    toPx(C, cpx);
+    if (haveCpx) cvel.subVectors(cpx, cpxPrev).divideScalar(Math.max(dt, 1e-3)); else haveCpx = true;
+    cpxPrev.copy(cpx);
+    const speed = cvel.length();
+    for (const w of words) {
+      const px = w.x + w.ox, py = w.y + w.oy;
+      if (inside(px, py, Math.min(w.hw, w.hh) + 6)) {
+        // shove the word out from the card's centre, harder when the card moves fast, and spin it a little
+        let nx = px - cpx.x, ny = py - cpx.y; const n = Math.hypot(nx, ny) || 1; nx /= n; ny /= n;
+        const push = 900 + speed * 0.9;
+        w.vx += (nx * push + cvel.x * 0.35) * dt * 6;
+        w.vy += (ny * push + cvel.y * 0.35) * dt * 6;
+        w.vr += (nx >= 0 ? 1 : -1) * (40 + speed * 0.08) * dt * 6;
+        w.live = true;
+      }
+      if (!w.live) continue;
+      // spring back to its place (a little bounce, then still)
+      w.vx += (-70 * w.ox - 9 * w.vx) * dt; w.vy += (-70 * w.oy - 9 * w.vy) * dt; w.vr += (-60 * w.r - 8 * w.vr) * dt;
+      w.ox += w.vx * dt; w.oy += w.vy * dt; w.r += w.vr * dt;
+      const m = Math.hypot(w.ox, w.oy); if (m > 220) { w.ox *= 220 / m; w.oy *= 220 / m; }
+      w.r = Math.max(-35, Math.min(35, w.r));
+      if (m < 0.3 && Math.abs(w.vx) + Math.abs(w.vy) < 2 && Math.abs(w.r) < 0.3) {
+        w.ox = w.oy = w.vx = w.vy = w.r = w.vr = 0; w.live = false; w.el.style.transform = '';
+      } else {
+        w.el.style.transform = `translate(${w.ox.toFixed(1)}px, ${w.oy.toFixed(1)}px) rotate(${w.r.toFixed(1)}deg)`;
+      }
+    }
+  }
+
+  let resizeQueued = false;
+  new ResizeObserver(() => { if (!resizeQueued) { resizeQueued = true; requestAnimationFrame(() => { resizeQueued = false; placeCanvas(); }); } }).observe(hero);
+  placeCanvas();
 
   let running = false, last = 0, acc = 0, time = 0;
   const DT = 1 / 120;
   const loop = (now) => {
     if (!running) return;
     acc += Math.min(0.05, (now - last) / 1000 || 0); last = now;
+    const frame = acc;
     while (acc >= DT) { step(DT, time); time += DT; acc -= DT; }
     render();
+    knock(Math.max(frame - acc, 1 / 240));
     requestAnimationFrame(loop);
   };
   new IntersectionObserver(([en]) => {
     if (en.isIntersecting && !running) { running = true; last = performance.now(); requestAnimationFrame(loop); }
     else if (!en.isIntersecting) running = false;
-  }).observe(stage);
+  }).observe(hero);
 
   // debug hook for testing (only with #badge-debug in the URL): run the physics ahead and draw a frame
   if (location.hash === '#badge-debug') {
     window.__badge = {
-      run(sec) { for (let i = 0; i < sec / DT; i++) { step(DT, time); time += DT; } render(); },
+      run(sec) { for (let i = 0; i < sec / DT; i++) { step(DT, time); time += DT; if (i % 2) { render(); knock(DT * 2); } } render(); },
+      moving: () => words.filter((w) => w.live).length,
       grab(x, y) { dragging = true; target.set(x, y, 0); },
       drop() { dragging = false; },
       state: () => ({ C: C.toArray().map((v) => +v.toFixed(2)), P: pts[N - 1].toArray().map((v) => +v.toFixed(2)), bandLength: +curve.getLength().toFixed(2), yaw: +yaw.toFixed(2) }),
@@ -229,7 +347,7 @@ async function init() {
 
   // a small swing on load so people notice it can move
   if (!calm) { C.x += 0.9; Cprev.x = C.x - 0.06; }
-  stage.classList.add('ready');
+  canvas.classList.add('ready');
 }
 
 // ---------- textures ----------
@@ -246,7 +364,13 @@ function cardMaterial(cnv) {
   const tex = new THREE.CanvasTexture(cnv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  return new THREE.MeshPhysicalMaterial({ map: tex, transparent: true, alphaTest: 0.5, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.25 });
+  // matte print: the texture also glows a little on its own, so the photo and text keep their true
+  // colours under any light angle; only a faint coat of gloss for a plastic-card feel
+  return new THREE.MeshPhysicalMaterial({
+    map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.55,
+    transparent: true, alphaTest: 0.5, roughness: 0.6, envMapIntensity: 0.3,
+    clearcoat: 0.18, clearcoatRoughness: 0.4,
+  });
 }
 
 function roundRect(g, x, y, w, h, r) {
@@ -257,8 +381,9 @@ function roundRect(g, x, y, w, h, r) {
 
 function blank() {
   const c = document.createElement('canvas');
-  c.width = 700; c.height = 1040;
+  c.width = 1050; c.height = 1560;           // 1.5x the layout size below, for a crisp print on retina screens
   const g = c.getContext('2d');
+  g.scale(1.5, 1.5);
   roundRect(g, 0, 0, 700, 1040, 46);
   g.clip();
   return [c, g];

@@ -21,6 +21,13 @@ Update this file whenever something is done, decided or planned.
 
 ## History
 
+### 2026-12-05 — ID card in the style of the "Gravitee ID Cards" Dribbble shot
+- Owner picked https://dribbble.com/shots/27717046-Gravitee-ID-Cards (by Daniel Ross Luft for Heyo) as the look. Took its style only, not its branding.
+- Front: white card, photo full-bleed across the top, orange→red panel with a diagonal cut, big white two-line name "Anuj / Pal", mono role and address, our own "AP" monogram (not Gravitee's hexagon logo), punched hole.
+- Back: same warm gradient, "If found, please hire.", details in mono, real QR code to the portfolio.
+- Metal lobster clasp (hook through the hole, body, lever, swivel, ring) and a near-black woven strap with a quiet print.
+- Replaced the dark holographic version from earlier the same day.
+
 ### 2026-12-05 — ID card and band redesign (modern, after Dribbble e-ID cards)
 - Looked at dribbble.com "electronic ID card" shots for patterns: photo beside a QR code, label/value grid, validity badge.
 - New card: dark ink with a cobalt glow and dot grid, holographic foil edge and a soft rainbow sheen that slides as the card tilts and turns.

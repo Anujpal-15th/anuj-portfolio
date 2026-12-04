@@ -41,24 +41,24 @@ async function init() {
   front.position.z = 0.013;
   back.position.z = -0.013;
   back.rotation.y = Math.PI;
-  // holographic foil: a soft rainbow sheen that slides across the card as it tilts and turns
-  const foil = drawFoil();
-  const sheenMat = new THREE.MeshBasicMaterial({ map: foil.sheen, alphaMap: foil.mask, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-  const sheen = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), sheenMat);
-  sheen.position.z = 0.016;
-  const sheenBack = sheen.clone(); sheenBack.position.z = -0.016; sheenBack.rotation.y = Math.PI;
-  // card body: dark acrylic edge
-  const edge = new THREE.Mesh(roundedSlab(CW - 0.02, CH - 0.02, 0.13, 0.024), new THREE.MeshStandardMaterial({ color: 0x1a2138, roughness: 0.35, metalness: 0.2 }));
-  // clip: brushed metal capsule, swivel pin and ring
-  const metal = new THREE.MeshStandardMaterial({ color: 0xd6d9e0, metalness: 1, roughness: 0.22 });
-  const clip = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.26, 6, 16), metal);
-  clip.rotation.z = Math.PI / 2;
-  clip.position.set(0, CH / 2 + 0.04, 0);
-  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.14, 12), metal);
-  pin.position.set(0, CH / 2 + 0.14, 0);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.022, 12, 32), metal);
-  ring.position.set(0, CH / 2 + 0.26, 0);
-  card.add(edge, front, back, sheen, sheenBack, clip, pin, ring);
+  // card body: white edge
+  const edge = new THREE.Mesh(roundedSlab(CW - 0.02, CH - 0.02, 0.13, 0.024), new THREE.MeshStandardMaterial({ color: 0xeeece7, roughness: 0.5 }));
+  // lobster clasp through a punched hole near the top of the card
+  const metal = new THREE.MeshStandardMaterial({ color: 0xdfe2e8, metalness: 1, roughness: 0.18 });
+  const HOLE_Y = CH / 2 - 0.19;
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.026, 12, 40, Math.PI * 1.6), metal);
+  hook.rotation.set(0, Math.PI / 2, Math.PI * 0.7);           // loops through the hole, across the card
+  hook.position.set(0, HOLE_Y + 0.07, 0);
+  const clip = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.22, 8, 20), metal);   // clasp body
+  clip.position.set(0, CH / 2 + 0.17, 0);
+  const lever = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.05), metal);
+  lever.position.set(0.085, CH / 2 + 0.12, 0); lever.rotation.z = -0.35;
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 14), metal);  // swivel
+  pin.position.set(0, CH / 2 + 0.38, 0);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.024, 12, 36), metal);
+  ring.rotation.y = Math.PI / 2;
+  ring.position.set(0, CH / 2 + 0.53, 0);
+  card.add(edge, front, back, hook, clip, lever, pin, ring);
   scene.add(card);
 
   // ---------- band ----------
@@ -70,7 +70,7 @@ async function init() {
     pts.push(new THREE.Vector3(anchor.x, anchor.y - i * SEG, 0));
     prev.push(pts[i].clone());
   }
-  const HANG = CH / 2 + 0.38;      // clip ring to card centre
+  const HANG = CH / 2 + 0.62;      // clasp ring to card centre
   const C = new THREE.Vector3(0, pts[N - 1].y - HANG, 0), Cprev = C.clone();
 
   const bandTex = drawBand();
@@ -194,7 +194,6 @@ async function init() {
     card.position.copy(C);
     const face = Math.abs(Math.cos(yaw));
     front.material.color.setScalar(0.8 + 0.2 * face);
-    foil.sheen.offset.set(yaw * 0.35 + (C.x - pts[N - 1].x) * 0.6, (C.x - anchor.x) * 0.04);
     back.material.color.setScalar(0.8 + 0.2 * face);
 
     // band: smooth curve through the rope, a flat ribbon facing the camera, ending at the clip ring
@@ -203,7 +202,7 @@ async function init() {
     curve.points.forEach((p, i) => p.copy(i === N - 1 ? ringWorld : pts[i]));
     curve.updateArcLengths();
     const pos = bandGeo.attributes.position.array, uv = bandGeo.attributes.uv.array;
-    const W = 0.2, length = curve.getLength();
+    const W = 0.19, length = curve.getLength();
     for (let i = 0; i < SAMPLES; i++) {
       const s = i / (SAMPLES - 1);
       const p = curve.getPointAt(s), tan = curve.getTangentAt(s);
@@ -399,26 +398,32 @@ function blank() {
   return [c, g];
 }
 
-// card palette: deep ink card, amber and cobalt accents, a mint "available" signal
-const INK = '#0D1220', INK2 = '#151C30', WHITE = '#F4F6FB', MUTED = '#8F99B3', AMBER = '#F2B24D', COBALT_L = '#8FA7FF', MINT = '#4ADE9B';
-const SANS = 'Inter, Arial, sans-serif', WIDE = 'Archivo, Arial, sans-serif', MONO = '"JetBrains Mono", Consolas, monospace';
+// card palette: white card, warm orange-to-red panel, near-black strap
+const WHITE = '#FFFFFF', PAPER = '#F3F1EC', INK = '#111318', ORANGE = '#F26A1B', RED = '#E3263C', AMBER = '#F2B24D';
+const WIDE = 'Archivo, Arial, sans-serif', MONO = '"JetBrains Mono", Consolas, monospace';
 
-function cardBase(g) {
-  // ink background with a soft cobalt glow and a faint dot grid
-  g.fillStyle = INK; g.fillRect(0, 0, 700, 1040);
-  const glow = g.createRadialGradient(620, 60, 20, 620, 60, 620);
-  glow.addColorStop(0, 'rgba(70,104,230,.45)'); glow.addColorStop(1, 'rgba(70,104,230,0)');
-  g.fillStyle = glow; g.fillRect(0, 0, 700, 1040);
-  g.fillStyle = 'rgba(255,255,255,.05)';
-  for (let y = 24; y < 1040; y += 28) for (let x = 24; x < 700; x += 28) g.fillRect(x, y, 2, 2);
-  // foil hairline round the edge
-  const foil = g.createConicGradient(0, 350, 520);
-  ['#F2B24D', '#F07AA8', '#8FA7FF', '#4ADE9B', '#F2B24D'].forEach((c, i) => foil.addColorStop(i / 4, c));
-  g.strokeStyle = foil; g.lineWidth = 4; roundRect(g, 10, 10, 680, 1020, 38); g.stroke();
-  // slot for the clip
+function punchHole(g) {
+  // round hole for the clasp
   g.globalCompositeOperation = 'destination-out';
-  roundRect(g, 295, 30, 110, 24, 12); g.fill();
+  g.beginPath(); g.arc(350, 66, 24, 0, Math.PI * 2); g.fill();
   g.globalCompositeOperation = 'source-over';
+}
+
+function warm(g, x0, y0, x1, y1) {
+  const gr = g.createLinearGradient(x0, y0, x1, y1);
+  gr.addColorStop(0, ORANGE); gr.addColorStop(1, RED);
+  return gr;
+}
+
+function monogram(g, x, y) {
+  // small "AP" mark in two outlined rounded squares (right-aligned at x)
+  g.font = `700 24px ${MONO}`; g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,255,255,.9)'; g.fillStyle = WHITE;
+  ['A', 'P'].forEach((ch, i) => {
+    const bx = x - 92 + i * 48;
+    roundRect(g, bx, y - 21, 42, 42, 10); g.stroke();
+    g.textAlign = 'center'; g.fillText(ch, bx + 21, y + 1);
+  });
+  g.textAlign = 'left';
 }
 
 function drawQR(g, x, y, size, text) {
@@ -434,137 +439,70 @@ function drawQR(g, x, y, size, text) {
 }
 
 function drawFront(photo) {
-  // layout after common e-ID cards: photo beside a QR code, a label/value grid, a validity badge
   const [c, g] = blank();
-  cardBase(g);
   g.textBaseline = 'middle';
-  // header
-  g.fillStyle = WHITE; g.font = `800 44px ${WIDE}`; g.fillText('anuj', 40, 100);
-  g.fillStyle = AMBER; g.beginPath(); g.arc(40 + g.measureText('anuj').width + 13, 112, 8, 0, Math.PI * 2); g.fill();
-  g.font = `700 19px ${MONO}`; const tag = 'DEVELOPER ID'; const tw = g.measureText(tag).width;
-  g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 2; roundRect(g, 660 - tw - 32, 80, tw + 32, 40, 20); g.stroke();
-  g.fillStyle = WHITE; g.textAlign = 'right'; g.fillText(tag, 644, 101); g.textAlign = 'left';
-
-  // photo (left)
-  const px = 40, py = 150, pw = 340, ph = 410;
-  g.save(); roundRect(g, px, py, pw, ph, 28); g.clip();
+  g.fillStyle = PAPER; g.fillRect(0, 0, 700, 1040);
+  // photo fills the top of the card
+  const ph = 720;
   if (photo) {
-    const sc = Math.max(pw / photo.width, ph / photo.height);
-    g.drawImage(photo, px + (pw - photo.width * sc) / 2, py + (ph - photo.height * sc) / 2, photo.width * sc, photo.height * sc);
+    const sc = Math.max(700 / photo.width, ph / photo.height);
+    g.drawImage(photo, (700 - photo.width * sc) / 2, (ph - photo.height * sc) / 2 + 30, photo.width * sc, photo.height * sc);
   } else {
-    const gr = g.createLinearGradient(px, py, px + pw, py + ph); gr.addColorStop(0, '#2D4FA8'); gr.addColorStop(1, '#16255A');
-    g.fillStyle = gr; g.fillRect(px, py, pw, ph);
-    g.fillStyle = WHITE; g.font = `800 140px ${WIDE}`; g.textAlign = 'center'; g.fillText('AP', px + pw / 2, py + ph / 2); g.textAlign = 'left';
+    g.fillStyle = '#D8D6D0'; g.fillRect(0, 0, 700, ph);
+    g.fillStyle = INK; g.font = `800 170px ${WIDE}`; g.textAlign = 'center'; g.fillText('AP', 350, 360); g.textAlign = 'left';
   }
-  g.restore();
-  g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2; roundRect(g, px, py, pw, ph, 28); g.stroke();
-
-  // QR + validity (right)
-  const qx = 404, qs = 256;
-  drawQR(g, qx, 150, qs, 'https://anujpal.vercel.app');
-  g.fillStyle = 'rgba(74,222,155,.14)'; roundRect(g, qx, 424, qs, 50, 25); g.fill();
-  g.fillStyle = MINT; g.beginPath(); g.arc(qx + 30, 449, 8, 0, Math.PI * 2); g.fill();
-  g.font = `700 21px ${MONO}`; g.fillText('OPEN TO WORK', qx + 50, 450);
-  g.fillStyle = MUTED; g.font = `700 17px ${MONO}`; g.textAlign = 'center';
-  g.fillText('SCAN FOR PORTFOLIO', qx + qs / 2, 508);
-  g.fillText('ID  AP-2027-JAVA', qx + qs / 2, 544); g.textAlign = 'left';
-
-  // name and role
-  g.fillStyle = WHITE; g.font = `900 92px ${WIDE}`;
-  if ('fontStretch' in g) g.fontStretch = 'expanded';
-  g.fillText('ANUJ PAL', 38, 640);
-  if ('fontStretch' in g) g.fontStretch = 'normal';
-  g.fillStyle = AMBER; g.font = `700 34px ${SANS}`; g.fillText('Java Backend Developer', 40, 704);
-
-  // label / value grid
-  const cells = [['STACK', 'Spring Boot'], ['DATABASE', 'PostgreSQL'], ['EDUCATION', 'B.Tech CSE (AI&ML)'], ['GRADUATES', 'Aug 2027']];
-  cells.forEach(([k, v], i) => {
-    const x = 40 + (i % 2) * 320, y = 772 + Math.floor(i / 2) * 92;
-    g.fillStyle = MUTED; g.font = `700 18px ${MONO}`; g.fillText(k, x, y);
-    g.fillStyle = WHITE; g.font = `600 30px ${SANS}`; g.fillText(v, x, y + 38);
-  });
-
-  // footer
-  g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 2; g.beginPath(); g.moveTo(40, 952); g.lineTo(660, 952); g.stroke();
-  g.fillStyle = COBALT_L; g.font = `700 24px ${MONO}`; g.fillText('$ open anujpal.vercel.app', 40, 994);
-  g.fillStyle = MUTED; g.font = `700 18px ${MONO}`; g.textAlign = 'right'; g.fillText('MEERUT · IN', 660, 994); g.textAlign = 'left';
+  // warm panel with a diagonal cut rising to the right
+  g.fillStyle = warm(g, 0, 1040, 700, 560);
+  g.beginPath(); g.moveTo(0, 640); g.lineTo(440, 640); g.lineTo(700, 450); g.lineTo(700, 1040); g.lineTo(0, 1040); g.closePath(); g.fill();
+  // name, two lines, big and white
+  g.fillStyle = WHITE; g.font = `700 112px ${WIDE}`;
+  g.fillText('Anuj', 46, 728);
+  g.fillText('Pal', 46, 836);
+  g.fillStyle = 'rgba(255,255,255,.92)'; g.font = `700 27px ${MONO}`;
+  g.fillText('Java Backend Developer', 48, 912);
+  // footer: address left, monogram right
+  g.fillStyle = WHITE; g.font = `500 26px ${MONO}`; g.fillText('anujpal.vercel.app', 48, 988);
+  monogram(g, 654, 988);
+  punchHole(g);
   return c;
 }
 
 function drawBack() {
   const [c, g] = blank();
-  cardBase(g);
   g.textBaseline = 'middle';
-  g.fillStyle = WHITE; g.font = `900 84px ${WIDE}`;
-  ['If found,', 'please hire.'].forEach((l, i) => g.fillText(l, 44, 160 + i * 92));
-  g.fillStyle = AMBER; g.fillRect(46, 318, 80, 6);
-  // a small code block, because he's a backend developer
-  g.fillStyle = INK2; roundRect(g, 36, 370, 628, 380, 24); g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 2; roundRect(g, 36, 370, 628, 380, 24); g.stroke();
-  ['#F07A7A', '#F2B24D', '#4ADE9B'].forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.arc(70 + i * 26, 404, 7, 0, Math.PI * 2); g.fill(); });
-  const K = COBALT_L, S = '#A5E8C4', P = WHITE, D = MUTED;
-  const lines = [
-    [[D, '// anuj.java']],
-    [[K, 'record '], [P, 'Anuj'], [D, '('], [P, 'String role,']],
-    [[P, '  List<String> stack, '], [K, 'boolean '], [P, 'open'], [D, ') {}']],
-    [],
-    [[K, 'var '], [P, 'me = '], [K, 'new '], [P, 'Anuj'], [D, '(']],
-    [[S, '  "Java Backend"'], [D, ',']],
-    [[P, '  List.of('], [S, '"Spring"'], [D, ', '], [S, '"Postgres"'], [P, ')'], [D, ',']],
-    [[K, '  true'], [D, ');']],
-  ];
-  g.font = `500 23px ${MONO}`;
-  lines.forEach((ln, i) => {
-    let x = 64; const y = 456 + i * 36;
-    ln.forEach(([col, t]) => { g.fillStyle = col; g.fillText(t, x, y); x += g.measureText(t).width; });
+  g.fillStyle = warm(g, 0, 1040, 700, 0); g.fillRect(0, 0, 700, 1040);
+  g.fillStyle = WHITE; g.font = `700 92px ${WIDE}`;
+  ['If found,', 'please', 'hire.'].forEach((l, i) => g.fillText(l, 46, 200 + i * 100));
+  // details
+  const rows = [['ROLE', 'Java Backend Developer'], ['STACK', 'Spring Boot · PostgreSQL'], ['EDU', 'B.Tech CSE (AI&ML) · 2027'], ['MAIL', 'sout.anujpal@gmail.com'], ['GH', 'github.com/Anujpal-15th']];
+  rows.forEach(([k, v], i) => {
+    const y = 520 + i * 52;
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `700 20px ${MONO}`; g.fillText(k, 48, y);
+    g.fillStyle = WHITE; g.font = `600 26px ${MONO}`; g.fillText(v, 140, y);
   });
-  // contacts
-  const contacts = [['MAIL', 'sout.anujpal@gmail.com'], ['GH', 'github.com/Anujpal-15th'], ['IN', 'linkedin.com/in/anuj-pal-15th'], ['LC', 'leetcode.com/Anuj_15th']];
-  contacts.forEach(([k, v], i) => {
-    const y = 806 + i * 44;
-    g.fillStyle = MUTED; g.font = `700 19px ${MONO}`; g.fillText(k, 46, y);
-    g.fillStyle = WHITE; g.font = `600 24px ${SANS}`; g.fillText(v, 130, y);
-  });
-  g.fillStyle = AMBER; g.font = `700 24px ${MONO}`; g.fillText('anujpal.vercel.app', 44, 996);
+  // QR to the portfolio
+  drawQR(g, 444, 788, 210, 'https://anujpal.vercel.app');
+  g.fillStyle = WHITE; g.font = `700 22px ${MONO}`; g.fillText('SCAN FOR', 48, 900); g.fillText('PORTFOLIO →', 48, 934);
+  g.font = `500 26px ${MONO}`; g.fillText('anujpal.vercel.app', 48, 988);
+  punchHole(g);
   return c;
 }
 
-function drawFoil() {
-  // sheen: soft diagonal rainbow bands with lots of clear space, repeated, slid by offset
-  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-  const g = c.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, 512, 512);
-  [[0, 'rgba(0,0,0,0)'], [0.36, 'rgba(0,0,0,0)'], [0.42, 'rgba(242,178,77,.9)'], [0.48, 'rgba(240,122,168,.9)'], [0.54, 'rgba(143,167,255,.9)'], [0.6, 'rgba(74,222,155,.8)'], [0.66, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0)']]
-    .forEach(([o, col]) => gr.addColorStop(o, col));
-  g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
-  const sheen = new THREE.CanvasTexture(c);
-  sheen.colorSpace = THREE.SRGBColorSpace; sheen.wrapS = sheen.wrapT = THREE.RepeatWrapping;
-  // mask: the card's rounded shape, so the sheen never spills past the corners
-  const m = document.createElement('canvas'); m.width = 350; m.height = 520;
-  const mg = m.getContext('2d'); mg.fillStyle = '#fff'; roundRect(mg, 0, 0, 350, 520, 23); mg.fill();
-  const mask = new THREE.CanvasTexture(m);
-  return { sheen, mask };
-}
-
 function drawBand() {
-  // woven strap: cobalt gradient, stitched edges, repeating mono print
+  // near-black woven strap with a quiet repeating print
   const c = document.createElement('canvas');
   c.width = 1024; c.height = 112;
   const g = c.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, 0, 112);
-  gr.addColorStop(0, '#2A47A0'); gr.addColorStop(0.5, '#3557C2'); gr.addColorStop(1, '#2A47A0');
-  g.fillStyle = gr; g.fillRect(0, 0, 1024, 112);
-  // woven texture
-  g.fillStyle = 'rgba(255,255,255,.05)';
+  g.fillStyle = '#121317'; g.fillRect(0, 0, 1024, 112);
+  g.fillStyle = 'rgba(255,255,255,.04)';
   for (let x = 0; x < 1024; x += 6) g.fillRect(x, 0, 2, 112);
-  // stitches
-  g.fillStyle = 'rgba(255,255,255,.55)';
-  for (let x = 4; x < 1024; x += 16) { g.fillRect(x, 10, 9, 3); g.fillRect(x, 99, 9, 3); }
-  g.fillStyle = WHITE; g.font = `700 38px ${MONO}`; g.textBaseline = 'middle';
-  g.fillText('ANUJPAL.VERCEL.APP', 30, 57);
-  g.fillStyle = AMBER; g.fillText('✦', 470, 57);
-  g.fillStyle = WHITE; g.fillText('OPEN TO WORK', 540, 57);
-  g.fillStyle = AMBER; g.fillText('✦', 860, 57);
+  g.fillStyle = 'rgba(255,255,255,.28)';
+  for (let x = 4; x < 1024; x += 16) { g.fillRect(x, 10, 9, 2); g.fillRect(x, 100, 9, 2); }
+  g.textBaseline = 'middle'; g.font = `700 36px ${MONO}`;
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText('ANUJPAL.VERCEL.APP', 30, 57);
+  g.fillStyle = ORANGE; g.fillRect(470, 50, 40, 14);
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText('JAVA BACKEND', 560, 57);
+  g.fillStyle = RED; g.fillRect(860, 50, 40, 14);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;

@@ -21,6 +21,12 @@ Update this file whenever something is done, decided or planned.
 
 ## History
 
+### 2026-12-05 — First card design refined to match the site; new ribbon
+- Card now uses the site's own tokens: paper #F9F8F5, graphite text, cobalt #2D4FA8, amber #C98A2B, hairline #E7E5DF, navy footer #1C2133 with amber #F0B866.
+- Front set like the home page: "anuj." logo (Archivo, cobalt, amber dot) in a light header, framed photo, amber-dash eyebrow "HEY, I'M ANUJ", "Anuj Pal" in Inter 700 with tight tracking, "Java Backend Developer" in cobalt with the amber marker under it, degree in muted grey, footer band in navy with amber stack.
+- Back is the site's footer: "Let's build something reliable." (amber "reliable."), SAY HELLO eyebrow, contacts in amber, logo.
+- New ribbon: cobalt woven strap, shaded edges, amber piping, white "anuj." logo and tracked "JAVA BACKEND DEVELOPER / ANUJPAL.VERCEL.APP", true proportions; slightly wider.
+
 ### 2026-12-05 — Back to the first ID card design
 - Owner preferred the first design after trying four reference styles (dark holographic, Gravitee, black holder, charcoal).
 - Restored `lanyard.js` and `index.html` exactly as in commit `c8b7d08`: light card, navy header with "anuj.", large framed photo, ANUJ PAL, role, degree, navy stack strip, metal clip and ring, navy band with amber edges.

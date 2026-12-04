@@ -41,24 +41,13 @@ async function init() {
   front.position.z = 0.013;
   back.position.z = -0.013;
   back.rotation.y = Math.PI;
-  // card body: white edge
-  const edge = new THREE.Mesh(roundedSlab(CW - 0.02, CH - 0.02, 0.13, 0.024), new THREE.MeshStandardMaterial({ color: 0xeeece7, roughness: 0.5 }));
-  // lobster clasp through a punched hole near the top of the card
-  const metal = new THREE.MeshStandardMaterial({ color: 0xdfe2e8, metalness: 1, roughness: 0.18 });
-  const HOLE_Y = CH / 2 - 0.19;
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.026, 12, 40, Math.PI * 1.6), metal);
-  hook.rotation.set(0, Math.PI / 2, Math.PI * 0.7);           // loops through the hole, across the card
-  hook.position.set(0, HOLE_Y + 0.07, 0);
-  const clip = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.22, 8, 20), metal);   // clasp body
-  clip.position.set(0, CH / 2 + 0.17, 0);
-  const lever = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.05), metal);
-  lever.position.set(0.085, CH / 2 + 0.12, 0); lever.rotation.z = -0.35;
-  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 14), metal);  // swivel
-  pin.position.set(0, CH / 2 + 0.38, 0);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.024, 12, 36), metal);
-  ring.rotation.y = Math.PI / 2;
-  ring.position.set(0, CH / 2 + 0.53, 0);
-  card.add(edge, front, back, hook, clip, lever, pin, ring);
+  // black hard-plastic holder: a frame round the card with a tab and two strap slots on top
+  const holder = new THREE.Mesh(holderGeometry(CW, CH), new THREE.MeshStandardMaterial({ color: 0x0f0f10, roughness: 0.42, metalness: 0.05 }));
+  // the strap threads through the left slot; this marker is where the band ends
+  const ring = new THREE.Object3D();
+  ring.position.set(0, CH / 2 + 0.31, 0);
+  const clip = holder;
+  card.add(holder, front, back, ring);
   scene.add(card);
 
   // ---------- band ----------
@@ -70,7 +59,7 @@ async function init() {
     pts.push(new THREE.Vector3(anchor.x, anchor.y - i * SEG, 0));
     prev.push(pts[i].clone());
   }
-  const HANG = CH / 2 + 0.62;      // clasp ring to card centre
+  const HANG = CH / 2 + 0.36;      // strap slot to card centre
   const C = new THREE.Vector3(0, pts[N - 1].y - HANG, 0), Cprev = C.clone();
 
   const bandTex = drawBand();
@@ -90,7 +79,7 @@ async function init() {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   const hit = new THREE.Vector3(), grabOffset = new THREE.Vector3(), target = new THREE.Vector3();
   let dragging = false, yaw = 0, yawVel = 0, lastX = 0;
-  const pickables = [front, back, edge, clip];
+  const pickables = [front, back, holder];
 
   // The canvas ignores the mouse (pointer-events: none) so text and links under it keep working;
   // the page listens instead and only takes over when the pointer is on the card.
@@ -398,32 +387,32 @@ function blank() {
   return [c, g];
 }
 
-// card palette: white card, warm orange-to-red panel, near-black strap
-const WHITE = '#FFFFFF', PAPER = '#F3F1EC', INK = '#111318', ORANGE = '#F26A1B', RED = '#E3263C', AMBER = '#F2B24D';
-const WIDE = 'Archivo, Arial, sans-serif', MONO = '"JetBrains Mono", Consolas, monospace';
+// card palette from the reference: black, greys, one orange
+const BLACK = '#0C0C0C', GREY = '#CDCDCD', GREY2 = '#7D7F85', WHITE = '#FFFFFF', ORANGE = '#EB3E08', INK = '#0C0C0C';
+const WIDE = 'Archivo, Arial, sans-serif', SANS = 'Inter, Arial, sans-serif', MONO = '"JetBrains Mono", Consolas, monospace';
 
-function punchHole(g) {
-  // round hole for the clasp
-  g.globalCompositeOperation = 'destination-out';
-  g.beginPath(); g.arc(350, 66, 24, 0, Math.PI * 2); g.fill();
-  g.globalCompositeOperation = 'source-over';
+function curves(g) {
+  // big black organic curves on grey, our own shapes in the spirit of the reference
+  g.fillStyle = GREY; g.fillRect(0, 0, 700, 470);
+  g.fillStyle = BLACK;
+  g.beginPath(); g.moveTo(330, 0); g.bezierCurveTo(380, 140, 560, 170, 700, 120); g.lineTo(700, 0); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(700, 250); g.bezierCurveTo(560, 250, 470, 330, 450, 470); g.lineTo(700, 470); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(0, 120); g.bezierCurveTo(110, 140, 170, 230, 160, 330); g.bezierCurveTo(90, 300, 30, 300, 0, 320); g.closePath(); g.fill();
 }
 
-function warm(g, x0, y0, x1, y1) {
-  const gr = g.createLinearGradient(x0, y0, x1, y1);
-  gr.addColorStop(0, ORANGE); gr.addColorStop(1, RED);
-  return gr;
+function check(g, x, y, r) {
+  // orange "verified" badge
+  g.fillStyle = ORANGE; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = WHITE; g.lineWidth = r * 0.28; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(x - r * 0.45, y + r * 0.02); g.lineTo(x - r * 0.1, y + r * 0.36); g.lineTo(x + r * 0.48, y - r * 0.34); g.stroke();
 }
 
-function monogram(g, x, y) {
-  // small "AP" mark in two outlined rounded squares (right-aligned at x)
-  g.font = `700 24px ${MONO}`; g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,255,255,.9)'; g.fillStyle = WHITE;
-  ['A', 'P'].forEach((ch, i) => {
-    const bx = x - 92 + i * 48;
-    roundRect(g, bx, y - 21, 42, 42, 10); g.stroke();
-    g.textAlign = 'center'; g.fillText(ch, bx + 21, y + 1);
-  });
-  g.textAlign = 'left';
+function wordmark(g, y) {
+  // black band with a huge orange "anuj." that runs off the edges
+  g.fillStyle = BLACK; g.fillRect(0, y, 700, 1040 - y);
+  g.fillStyle = ORANGE; g.font = `900 250px ${WIDE}`; g.textBaseline = 'alphabetic';
+  g.fillText('anuj.', 28, 1040 + 40);
+  g.textBaseline = 'middle';
 }
 
 function drawQR(g, x, y, size, text) {
@@ -441,73 +430,102 @@ function drawQR(g, x, y, size, text) {
 function drawFront(photo) {
   const [c, g] = blank();
   g.textBaseline = 'middle';
-  g.fillStyle = PAPER; g.fillRect(0, 0, 700, 1040);
-  // photo fills the top of the card
-  const ph = 720;
+  g.fillStyle = WHITE; g.fillRect(0, 0, 700, 1040);
+  curves(g);
+  // photo in a black circle with a white ring, overlapping the grey and white areas
+  const cx = 230, cy = 420, r = 170;
+  g.fillStyle = WHITE; g.beginPath(); g.arc(cx, cy, r + 14, 0, Math.PI * 2); g.fill();
+  g.fillStyle = BLACK; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+  g.save(); g.beginPath(); g.arc(cx, cy, r - 8, 0, Math.PI * 2); g.clip();
   if (photo) {
-    const sc = Math.max(700 / photo.width, ph / photo.height);
-    g.drawImage(photo, (700 - photo.width * sc) / 2, (ph - photo.height * sc) / 2 + 30, photo.width * sc, photo.height * sc);
+    const d = (r - 8) * 2, sc = Math.max(d / photo.width, d / photo.height) * 1.12;
+    g.drawImage(photo, cx - (photo.width * sc) / 2, cy - (photo.height * sc) / 2 + 18, photo.width * sc, photo.height * sc);
   } else {
-    g.fillStyle = '#D8D6D0'; g.fillRect(0, 0, 700, ph);
-    g.fillStyle = INK; g.font = `800 170px ${WIDE}`; g.textAlign = 'center'; g.fillText('AP', 350, 360); g.textAlign = 'left';
+    g.fillStyle = ORANGE; g.font = `900 120px ${WIDE}`; g.textAlign = 'center'; g.fillText('AP', cx, cy); g.textAlign = 'left';
   }
-  // warm panel with a diagonal cut rising to the right
-  g.fillStyle = warm(g, 0, 1040, 700, 560);
-  g.beginPath(); g.moveTo(0, 640); g.lineTo(440, 640); g.lineTo(700, 450); g.lineTo(700, 1040); g.lineTo(0, 1040); g.closePath(); g.fill();
-  // name, two lines, big and white
-  g.fillStyle = WHITE; g.font = `700 112px ${WIDE}`;
-  g.fillText('Anuj', 46, 728);
-  g.fillText('Pal', 46, 836);
-  g.fillStyle = 'rgba(255,255,255,.92)'; g.font = `700 27px ${MONO}`;
-  g.fillText('Java Backend Developer', 48, 912);
-  // footer: address left, monogram right
-  g.fillStyle = WHITE; g.font = `500 26px ${MONO}`; g.fillText('anujpal.vercel.app', 48, 988);
-  monogram(g, 654, 988);
-  punchHole(g);
+  g.restore();
+  // name with an orange check, tagline, contact lines
+  g.fillStyle = BLACK; g.font = `800 66px ${SANS}`; g.fillText('Anuj Pal', 48, 650);
+  check(g, 48 + g.measureText('Anuj Pal').width + 32, 652, 19);
+  g.fillStyle = GREY2; g.font = `600 22px ${MONO}`; g.fillText('JAVA BACKEND DEVELOPER', 50, 702);
+  g.fillStyle = BLACK; g.font = `500 32px ${SANS}`;
+  g.fillText('Building services that stay', 48, 756);
+  g.fillText('correct under load.', 48, 798);
+  g.fillStyle = GREY2; g.font = `500 22px ${MONO}`;
+  g.fillText('anujpal.vercel.app', 50, 850);
+  g.textAlign = 'right'; g.fillText('/Anujpal-15th', 652, 850); g.textAlign = 'left';
+  wordmark(g, 885);
   return c;
 }
 
 function drawBack() {
   const [c, g] = blank();
   g.textBaseline = 'middle';
-  g.fillStyle = warm(g, 0, 1040, 700, 0); g.fillRect(0, 0, 700, 1040);
-  g.fillStyle = WHITE; g.font = `700 92px ${WIDE}`;
-  ['If found,', 'please', 'hire.'].forEach((l, i) => g.fillText(l, 46, 200 + i * 100));
-  // details
-  const rows = [['ROLE', 'Java Backend Developer'], ['STACK', 'Spring Boot · PostgreSQL'], ['EDU', 'B.Tech CSE (AI&ML) · 2027'], ['MAIL', 'sout.anujpal@gmail.com'], ['GH', 'github.com/Anujpal-15th']];
+  g.fillStyle = WHITE; g.fillRect(0, 0, 700, 1040);
+  curves(g);
+  // QR in the black circle area
+  drawQR(g, 60, 250, 250, 'https://anujpal.vercel.app');
+  g.fillStyle = BLACK; g.font = `800 58px ${SANS}`;
+  g.fillText('If found,', 48, 580); g.fillText('please hire.', 48, 646);
+  check(g, 48 + g.measureText('please hire.').width + 30, 648, 17);
+  const rows = [['ROLE', 'Java Backend Developer'], ['STACK', 'Spring Boot · PostgreSQL'], ['EDU', 'B.Tech CSE (AI&ML) · 2027'], ['MAIL', 'sout.anujpal@gmail.com']];
   rows.forEach(([k, v], i) => {
-    const y = 520 + i * 52;
-    g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `700 20px ${MONO}`; g.fillText(k, 48, y);
-    g.fillStyle = WHITE; g.font = `600 26px ${MONO}`; g.fillText(v, 140, y);
+    const y = 716 + i * 42;
+    g.fillStyle = GREY2; g.font = `700 19px ${MONO}`; g.fillText(k, 50, y);
+    g.fillStyle = BLACK; g.font = `600 24px ${SANS}`; g.fillText(v, 140, y);
   });
-  // QR to the portfolio
-  drawQR(g, 444, 788, 210, 'https://anujpal.vercel.app');
-  g.fillStyle = WHITE; g.font = `700 22px ${MONO}`; g.fillText('SCAN FOR', 48, 900); g.fillText('PORTFOLIO →', 48, 934);
-  g.font = `500 26px ${MONO}`; g.fillText('anujpal.vercel.app', 48, 988);
-  punchHole(g);
+  wordmark(g, 885);
   return c;
 }
 
 function drawBand() {
-  // near-black woven strap with a quiet repeating print
+  // black woven strap with a white "anuj." print
   const c = document.createElement('canvas');
   c.width = 1024; c.height = 112;
   const g = c.getContext('2d');
-  g.fillStyle = '#121317'; g.fillRect(0, 0, 1024, 112);
-  g.fillStyle = 'rgba(255,255,255,.04)';
+  g.fillStyle = '#0E0E0F'; g.fillRect(0, 0, 1024, 112);
+  g.fillStyle = 'rgba(255,255,255,.035)';
   for (let x = 0; x < 1024; x += 6) g.fillRect(x, 0, 2, 112);
-  g.fillStyle = 'rgba(255,255,255,.28)';
-  for (let x = 4; x < 1024; x += 16) { g.fillRect(x, 10, 9, 2); g.fillRect(x, 100, 9, 2); }
-  g.textBaseline = 'middle'; g.font = `700 36px ${MONO}`;
-  g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText('ANUJPAL.VERCEL.APP', 30, 57);
-  g.fillStyle = ORANGE; g.fillRect(470, 50, 40, 14);
-  g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText('JAVA BACKEND', 560, 57);
-  g.fillStyle = RED; g.fillRect(860, 50, 40, 14);
+  g.textBaseline = 'middle';
+  g.fillStyle = WHITE; g.font = `800 52px ${WIDE}`;
+  g.fillText('anuj', 70, 58); g.fillStyle = ORANGE; g.fillText('.', 70 + g.measureText('anuj').width, 58);
+  g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `600 30px ${MONO}`; g.fillText('JAVA BACKEND', 330, 58);
+  g.fillStyle = WHITE; g.font = `800 52px ${WIDE}`;
+  g.fillText('anuj', 640, 58); g.fillStyle = ORANGE; g.fillText('.', 640 + g.measureText('anuj').width, 58);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.anisotropy = 8;
   return tex;
+}
+
+function holderGeometry(cw, ch) {
+  // frame outline with a tab on top, a window for the card, and two strap slots in the tab
+  const m = 0.07, r = 0.16, W = cw / 2 + m, H = ch / 2 + m, tabW = 0.62, tabH = 0.42;
+  const s = new THREE.Shape();
+  s.moveTo(-W + r, -H);
+  s.lineTo(W - r, -H); s.quadraticCurveTo(W, -H, W, -H + r);
+  s.lineTo(W, H - r); s.quadraticCurveTo(W, H, W - r, H);
+  s.lineTo(tabW + 0.08, H); s.quadraticCurveTo(tabW, H, tabW, H + 0.08);
+  s.lineTo(tabW, H + tabH - 0.1); s.quadraticCurveTo(tabW, H + tabH, tabW - 0.1, H + tabH);
+  s.lineTo(-tabW + 0.1, H + tabH); s.quadraticCurveTo(-tabW, H + tabH, -tabW, H + tabH - 0.1);
+  s.lineTo(-tabW, H + 0.08); s.quadraticCurveTo(-tabW, H, -tabW - 0.08, H);
+  s.lineTo(-W + r, H); s.quadraticCurveTo(-W, H, -W, H - r);
+  s.lineTo(-W, -H + r); s.quadraticCurveTo(-W, -H, -W + r, -H);
+  const rr = (x, y, w, h, rad) => {
+    const p = new THREE.Path();
+    p.moveTo(x + rad, y); p.lineTo(x + w - rad, y); p.quadraticCurveTo(x + w, y, x + w, y + rad);
+    p.lineTo(x + w, y + h - rad); p.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    p.lineTo(x + rad, y + h); p.quadraticCurveTo(x, y + h, x, y + h - rad);
+    p.lineTo(x, y + rad); p.quadraticCurveTo(x, y, x + rad, y);
+    return p;
+  };
+  s.holes.push(rr(-cw / 2 + 0.05, -ch / 2 + 0.05, cw - 0.1, ch - 0.1, 0.1));           // card window
+  s.holes.push(rr(-0.42, H + 0.14, 0.34, 0.12, 0.06));                                  // strap slots
+  s.holes.push(rr(0.08, H + 0.14, 0.34, 0.12, 0.06));
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 10 });
+  geo.translate(0, 0, -0.035);
+  return geo;
 }
 
 function roundedSlab(w, h, r, depth) {

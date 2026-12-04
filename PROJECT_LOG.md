@@ -21,6 +21,14 @@ Update this file whenever something is done, decided or planned.
 
 ## History
 
+### 2026-12-05 — ID card in the style of the "Id Card Design" Dribbble shot
+- Owner picked https://dribbble.com/shots/27631679-Id-Card-Design (by Alamgir Brands) as the look. Took its style and palette (black #0C0C0C, greys, orange #EB3E08), not its "letter" branding.
+- Black hard-plastic holder modelled in 3D (frame round the card, tab with two strap slots); the strap threads through the slots, no clasp.
+- Front: grey top with big black curves, photo in a black circle with a white ring, "Anuj Pal" with an orange check, JAVA BACKEND DEVELOPER, tagline, address and GitHub handle, black band with a huge orange "anuj." running off the edge.
+- Back: same layout with the QR code, "If found, please hire." and details.
+- Strap: black with white "anuj." (orange dot) and JAVA BACKEND print.
+- Replaces the Gravitee-style version from earlier the same day.
+
 ### 2026-12-05 — ID card in the style of the "Gravitee ID Cards" Dribbble shot
 - Owner picked https://dribbble.com/shots/27717046-Gravitee-ID-Cards (by Daniel Ross Luft for Heyo) as the look. Took its style only, not its branding.
 - Front: white card, photo full-bleed across the top, orange→red panel with a diagonal cut, big white two-line name "Anuj / Pal", mono role and address, our own "AP" monogram (not Gravitee's hexagon logo), punched hole.

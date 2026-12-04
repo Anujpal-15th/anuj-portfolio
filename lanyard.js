@@ -434,8 +434,8 @@ function drawFront(photo) {
   g.fillStyle = EYEBROW; g.font = `600 34px ${SANS}`; g.textAlign = 'right';
   g.fillText('ID 2026', 700 - M, 116); g.textAlign = 'left';
   g.fillStyle = LINE; g.fillRect(M, 168, 700 - 2 * M, 3);
-  // photo: full text width at the photo's own 5:4 shape, so it is never cropped (head stays whole)
-  const px = M, py = 196, pw = 700 - 2 * M, ph = Math.round(pw * 0.8);      // 588 x 470
+  // photo: full text width at the photo's own shape (1000 x 884), so it is never cropped (head stays whole)
+  const px = M, py = 192, pw = 700 - 2 * M, ph = Math.round(pw * 0.884);    // 588 x 520
   g.save(); roundRect(g, px, py, pw, ph, 24); g.clip();
   if (photo) {
     const sc = Math.max(pw / photo.width, ph / photo.height);
@@ -447,16 +447,16 @@ function drawFront(photo) {
   g.restore();
   // name, role (cobalt + amber marker, as on the site), one muted line
   g.fillStyle = INK; g.font = `700 86px ${SANS}`; track(g, -2.5);
-  g.fillText('Anuj Pal', M - 3, 728); track(g, 0);
+  g.fillText('Anuj Pal', M - 3, 772); track(g, 0);
   g.font = `600 42px ${SANS}`; const role = 'Java Backend Developer'; const rw = g.measureText(role).width;
-  g.fillStyle = 'rgba(201,138,43,.28)'; g.fillRect(M, 800, rw, 15);
-  g.fillStyle = COBALT; g.fillText(role, M, 792);
+  g.fillStyle = 'rgba(201,138,43,.28)'; g.fillRect(M, 842, rw, 15);
+  g.fillStyle = COBALT; g.fillText(role, M, 834);
   g.fillStyle = MUTED; g.font = `500 34px ${SANS}`;
-  g.fillText('B.Tech CSE · AKTU · 2027', M, 852);
+  g.fillText('B.Tech CSE · AKTU · 2027', M, 890);
   // footer band in the site's navy with amber text
-  g.fillStyle = FOOT; g.fillRect(0, 906, 700, 134);
+  g.fillStyle = FOOT; g.fillRect(0, 936, 700, 104);
   g.fillStyle = FOOT_INK; g.font = `600 35px ${SANS}`;
-  g.fillText('Spring Boot · PostgreSQL · Docker', M, 970);
+  g.fillText('Spring Boot · PostgreSQL · Docker', M, 988);
   slotHole(g);
   return c;
 }

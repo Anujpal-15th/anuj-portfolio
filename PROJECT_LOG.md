@@ -21,6 +21,11 @@ Update this file whenever something is done, decided or planned.
 
 ## History
 
+### 2026-12-05 — New photo with the background removed
+- Owner supplied a new photo (the selfie). Background removed locally with rembg (`u2net_human_seg` model, run on this computer, nothing uploaded), with alpha matting for the hair.
+- Placed on a soft paper backdrop in the site's tones, slightly brightened; cropped head-and-shoulders at 1000 × 884 with room above the hair.
+- Card photo frame matched to that shape (588 × 520 units); name, role, degree and the navy band re-spaced to fit.
+
 ### 2026-12-05 — Photo fixed on the ID card
 - Head was cut: the photo frame was wide (1.4:1) while the photo was square, and it was nudged down. Re-cropped from the original as a 5:4 head-and-shoulders portrait with room above the hair.
 - Light grade (a touch brighter, more contrast, slightly less saturated) and a soft vignette that calms the background and pulls focus to the face.

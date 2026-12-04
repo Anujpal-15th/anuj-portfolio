@@ -21,6 +21,11 @@ Update this file whenever something is done, decided or planned.
 
 ## History
 
+### 2026-12-05 — Photo fixed on the ID card
+- Head was cut: the photo frame was wide (1.4:1) while the photo was square, and it was nudged down. Re-cropped from the original as a 5:4 head-and-shoulders portrait with room above the hair.
+- Light grade (a touch brighter, more contrast, slightly less saturated) and a soft vignette that calms the background and pulls focus to the face.
+- Card photo frame now matches the photo's 5:4 shape, so nothing is cropped; text below rebalanced to fit.
+
 ### 2026-12-05 — Card sharpness and composition
 - Blur cause: the card texture was ~6x its on-screen size, so the GPU down-sampled it heavily. Now it is printed at 2x the card's real on-screen size (scaled by screen density), so it samples near 1:1.
 - Card 15% bigger (about 258 × 383 px on desktop); page space for it raised (840px desktop, 700px phone).

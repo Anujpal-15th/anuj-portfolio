@@ -21,6 +21,12 @@ Update this file whenever something is done, decided or planned.
 
 ## History
 
+### 2026-12-05 — ID card in the style of the "ID card design" Dribbble shot (MD Rahat)
+- Owner picked https://dribbble.com/shots/27063995-ID-card-design (by MD Rahat). Took its style and grey palette, not its company branding; left out a phone number.
+- Front: charcoal speckled card, photo over faint arcs, lighter curve across the bottom, name "Anuj / Pal" in light Inter, "Java Backend Developer" pill, two-line "anujpal / .vercel.app", our own AP monogram, oval slot.
+- Back: name and role, icon rows (website, email, GitHub), dividers, "Based In" Meerut, "Card Information" (Developer ID, stack, issued), QR code, light curve with the monogram.
+- Lobster clasp through the slot again, white woven strap with grey print. Replaces the black-holder version from earlier the same day.
+
 ### 2026-12-05 — ID card in the style of the "Id Card Design" Dribbble shot
 - Owner picked https://dribbble.com/shots/27631679-Id-Card-Design (by Alamgir Brands) as the look. Took its style and palette (black #0C0C0C, greys, orange #EB3E08), not its "letter" branding.
 - Black hard-plastic holder modelled in 3D (frame round the card, tab with two strap slots); the strap threads through the slots, no clasp.

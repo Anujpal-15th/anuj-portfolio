@@ -10,7 +10,7 @@ Update this file whenever something is done, decided or planned.
 
 ## Open / next
 
-- [ ] Send a photo for the lanyard ID card (it shows an "AP" placeholder until `assets/photo.jpg` exists)
+- [ ] Confirm the "card pushes the text away" effect, then build it (card swings over the intro, words scatter and settle back)
 - [ ] Pin repos on GitHub: `codesense-ai`, `mentorlens`, `virtual-study-cafe`, `anuj-portfolio` (manual: "Customize your pins")
 - [ ] Decide which of `campus-connect`, `Gallery`, `Online-Exam-System`, `taskmanager`, `GradeCalculator`, `Protfolio-website` go in the vibe-coded section
 - [ ] Fix the résumé: summary says Razorpay, the e-commerce project says PayU
@@ -21,6 +21,10 @@ Update this file whenever something is done, decided or planned.
 ---
 
 ## History
+
+### 2026-12-04 — Photo on the ID card
+- Added `assets/photo.jpg`: the front-facing photo, cropped to head and shoulders (760×796).
+- Proposed next: let the card swing over the intro text and push the words aside where it touches.
 
 ### 2026-12-04 — Lanyard ID card
 - Installed Three.js `0.170.0` into `vendor/three/` (copied from the npm package, MIT licence kept; loaded with an import map, no build step, no CDN).

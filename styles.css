@@ -211,3 +211,16 @@ footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
   @view-transition { navigation: none; }
   *, *::before, *::after { transition: none !important; }
 }
+
+/* ---------- home hero with the lanyard ID card ---------- */
+header { position: relative; z-index: 15; }           /* menu button stays clickable above the band */
+.hero { display: grid; gap: 24px; }
+.badge { position: relative; z-index: 1; height: 520px; margin-inline: auto; width: min(420px, 100%); }
+.badge canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; opacity: 0; transition: opacity .6s ease; }
+.badge.ready canvas { opacity: 1; }
+@media (min-width: 1000px) {
+  .hero { grid-template-columns: minmax(0, 1fr) 400px; align-items: start; gap: 40px; }
+  .hero .read { margin: 0; }
+  /* reach up to the top of the window so the band hangs from the page edge */
+  .badge { height: 760px; margin-top: -156px; width: 100%; }
+}

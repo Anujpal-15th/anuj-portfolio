@@ -1,0 +1,61 @@
+# Project log
+
+Everything done on Anuj's GitHub presence and portfolio, newest first, plus what is still open.
+Update this file whenever something is done, decided or planned.
+
+**Live site:** https://anujpal.vercel.app (old `anuj-portfolio-seven-lake.vercel.app` redirects here)
+**Repo:** https://github.com/Anujpal-15th/anuj-portfolio (every push to `main` redeploys on Vercel)
+
+---
+
+## Open / next
+
+- [ ] Send a photo for the lanyard ID card (it shows an "AP" placeholder until `assets/photo.jpg` exists)
+- [ ] Pin repos on GitHub: `codesense-ai`, `mentorlens`, `virtual-study-cafe`, `anuj-portfolio` (manual: "Customize your pins")
+- [ ] Decide which of `campus-connect`, `Gallery`, `Online-Exam-System`, `taskmanager`, `GradeCalculator`, `Protfolio-website` go in the vibe-coded section
+- [ ] Fix the résumé: summary says Razorpay, the e-commerce project says PayU
+- [ ] Optional: link preview image (Open Graph), Vercel Analytics, own domain
+
+**Decided against (for now):** project case studies, public stand-in repo for the e-commerce work, technical article.
+
+---
+
+## History
+
+### 2026-12-04 — Lanyard ID card
+- Installed Three.js `0.170.0` into `vendor/three/` (copied from the npm package, MIT licence kept; loaded with an import map, no build step, no CDN).
+- Built `lanyard.js`: an ID card on a neck band at the right of the home page (below the intro on phones). Drag it and the band stretches (about 1.5×), let go and it springs back, swings and spins; it turns back to face front. Verlet rope physics. Idea from the well-known Vercel conference badge.
+- Card front: "anuj." header, photo (placeholder "AP" until `assets/photo.jpg` is added), name, role, degree, stack, barcode strip. Back: "If found, please hire." and contact links.
+- Fixed two physics bugs found in testing: band not stretching, and an over-hard snap-back on release.
+- Test hook: add `#badge-debug` to the URL to get `window.__badge` (run, grab, drop, state).
+- Started this log and a repo `CLAUDE.md` rule to keep it updated.
+
+### 2026-11-12 — Live on Vercel, GitHub profile
+- Imported the repo into Vercel (account `anujpal-15th`), first deploy via an empty commit.
+- Renamed the domain to `anujpal.vercel.app`, old address redirects (307).
+- GitHub profile: bio "Final-year B.Tech CSE (AI & ML) · Java backend · Spring Boot, Docker, Azure, PostgreSQL", website, LeetCode social link.
+- Profile README: portfolio and résumé links, separate "Vibe coded" section, LinkedIn and LeetCode.
+
+### 2026-11-12 — Résumé, LeetCode, more motion
+- `assets/Anuj-Pal-Resume.pdf`: copy of the résumé with the phone number truly removed (redacted, verified).
+- LeetCode `leetcode.com/Anuj_15th` and résumé links in menu and footer; "Résumé ↓" button on home.
+- Motion: page transitions (View Transitions), scroll progress bar, logo letter wave, magnetic buttons, decoding project names, footer headline that stretches on scroll.
+
+### 2026-11-12 — Work split and motion
+- `/work` split into **Engineering work** (CodeSense AI, e-commerce, MentorLens as AI-assisted, Virtual Study Cafe) and **Vibe coded** (Hummingtide, Resolve MCP, Lyric Video Engine, Storage Cleaner, Learn.it, Static Sessions, One Piece fan page).
+- Motion: headline words settle and get heavier near the cursor, amber highlight sweep, scroll reveal, card tilt and spotlight, stack ticker that leans with scroll speed.
+
+### 2026-11-12 — Palette and typography
+- Removed dark mode (light only, by choice).
+- Eye-friendly palette "paper & ink": off-white `#F9F8F5`, graphite text, cobalt `#2D4FA8`, muted amber; all text passes WCAG AA/AAA.
+- Typography: 17–18px Inter with optical sizing, ~64-character lines.
+
+### 2026-11-11 — Portfolio site built
+- Explored three directions as previews: scrolling "systems" page, 3D drivable campus (Bruno Simon style), minimal reading page (olaolu.dev style). Chose the minimal one.
+- Built it as plain HTML/CSS/JS (no framework) in `D:\Progrraming file\anuj-portfolio`, new public repo `anuj-portfolio`. Older `portfolio` folder and private repo left untouched.
+
+### 2026-11-11 — GitHub cleanup
+- Reviewed all public repos from a recruiter's view.
+- Renamed: `ai-code-review-platform` → `mentorlens`, `RADIO-` → `static-sessions`, `Virtual-Study-Cafe` → `virtual-study-cafe`, `Learn.it` → `learn-it`, `davinci-resolve-mcp` → `resolve-creative-editor-mcp`.
+- Descriptions and topics on all repos; Virtual Study Cafe README rewritten and `.env.example` cleaned up.
+- Profile README repo `Anujpal-15th/Anujpal-15th` created.

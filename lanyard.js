@@ -30,11 +30,14 @@ async function init() {
   scene.add(key, new THREE.AmbientLight(0xffffff, 0.35));
 
   await document.fonts.ready;
-  await Promise.allSettled([document.fonts.load('800 80px Archivo'), document.fonts.load('600 40px Inter'), document.fonts.load('500 30px Inter'), document.fonts.load('700 70px Inter'), document.fonts.load('500 34px Inter'), document.fonts.load('800 52px Archivo')]);
+  await Promise.allSettled([document.fonts.load('800 80px Archivo'), document.fonts.load('600 40px Inter'), document.fonts.load('500 30px Inter'), document.fonts.load('700 70px Inter'), document.fonts.load('500 34px Inter'), document.fonts.load('800 52px Archivo'), document.fonts.load('700 92px Inter'), document.fonts.load('600 44px Inter'), document.fonts.load('500 36px Inter')]);
   const photo = await loadImage('assets/photo.jpg');
+  // print the card at 2x its on-screen pixel size: sharp, without the heavy down-scaling that blurred it
+  const screenPpu = innerWidth >= 1000 ? 112 : 96;
+  TEX_K = Math.min(2, Math.max(0.7, (2.3 * screenPpu * Math.min(devicePixelRatio || 1, 2) * 2) / 700));
 
   // ---------- card ----------
-  const CW = 2.0, CH = 2.97;               // card size in world units (about 225 x 330 px on desktop)
+  const CW = 2.3, CH = 3.42;               // card size in world units (about 258 x 383 px on desktop)
   const card = new THREE.Group();
   const front = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), cardMaterial(drawFront(photo)));
   const back = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), cardMaterial(drawBack()));
@@ -42,7 +45,7 @@ async function init() {
   back.position.z = -0.012;
   back.rotation.y = Math.PI;
   // thin edge so the card reads as a solid object when it turns
-  const edge = new THREE.Mesh(roundedSlab(CW - 0.02, CH - 0.02, 0.11, 0.022), new THREE.MeshStandardMaterial({ color: 0xe7e5df, roughness: 0.6 }));
+  const edge = new THREE.Mesh(roundedSlab(CW - 0.02, CH - 0.02, 0.15, 0.022), new THREE.MeshStandardMaterial({ color: 0xe7e5df, roughness: 0.6 }));
   // metal clip at the top of the card
   const metal = new THREE.MeshStandardMaterial({ color: 0xc9ccd4, metalness: 1, roughness: 0.28 });
   const clip = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.07), metal);
@@ -193,13 +196,13 @@ async function init() {
     curve.points.forEach((p, i) => p.copy(i === N - 1 ? ringWorld : pts[i]));
     curve.updateArcLengths();
     const pos = bandGeo.attributes.position.array, uv = bandGeo.attributes.uv.array;
-    const W = 0.19, length = curve.getLength();
+    const W = 0.21, length = curve.getLength();
     for (let i = 0; i < SAMPLES; i++) {
       const s = i / (SAMPLES - 1);
       const p = curve.getPointAt(s), tan = curve.getTangentAt(s);
       const side = tmp.set(-tan.y, tan.x, 0).normalize().multiplyScalar(W);
       pos.set([p.x - side.x, p.y - side.y, p.z - 0.01, p.x + side.x, p.y + side.y, p.z - 0.01], i * 6);
-      const u = (s * length) / 3.5;     // one print repeat per 3.5 units keeps the strap text at true proportions
+      const u = (s * length) / 3.65;     // one print repeat per 3.5 units keeps the strap text at true proportions
       uv.set([u, 0, u, 1], i * 4);
     }
     bandGeo.attributes.position.needsUpdate = true;
@@ -379,11 +382,13 @@ function roundRect(g, x, y, w, h, r) {
   g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }
 
+let TEX_K = 1.5;
+
 function blank() {
   const c = document.createElement('canvas');
-  c.width = 1400; c.height = 2080;           // 2x the layout size below, for a crisp print on retina screens
+  c.width = Math.round(700 * TEX_K); c.height = Math.round(1040 * TEX_K);   // layout units below are 700 x 1040
   const g = c.getContext('2d');
-  g.scale(2, 2);
+  g.scale(TEX_K, TEX_K);
   roundRect(g, 0, 0, 700, 1040, 46);
   g.clip();
   return [c, g];
@@ -416,82 +421,82 @@ function slotHole(g) {
   g.globalCompositeOperation = 'source-over';
 }
 
+// Layout grid (700 x 1040 units; 1 unit ≈ 0.37 px on desktop): 56-unit side margins,
+// type no smaller than 34 units so every line stays readable, one left edge for all text.
+const M = 56;
+
 function drawFront(photo) {
   const [c, g] = blank();
   g.textBaseline = 'middle';
   g.fillStyle = BG; g.fillRect(0, 0, 700, 1040);
-  // header, like the site's: logo left, small label right, hairline below
-  logo(g, 56, 110, 52, COBALT);
-  g.fillStyle = EYEBROW; g.font = `600 20px ${SANS}`; track(g, 3); g.textAlign = 'right';
-  g.fillText('ENGINEER ID', 644, 112); g.textAlign = 'left'; track(g, 0);
-  g.fillStyle = LINE; g.fillRect(56, 160, 588, 2);
-  // photo with a hairline frame
-  const px = 56, py = 190, pw = 588, ph = 430;
-  g.save(); roundRect(g, px, py, pw, ph, 22); g.clip();
+  // header: logo left, ID label right, hairline
+  logo(g, M, 112, 62, COBALT);
+  g.fillStyle = EYEBROW; g.font = `600 34px ${SANS}`; g.textAlign = 'right';
+  g.fillText('ID 2026', 700 - M, 116); g.textAlign = 'left';
+  g.fillStyle = LINE; g.fillRect(M, 168, 700 - 2 * M, 3);
+  // photo: full text width, 4:3
+  const px = M, py = 200, pw = 700 - 2 * M, ph = 420;
+  g.save(); roundRect(g, px, py, pw, ph, 24); g.clip();
   if (photo) {
     const sc = Math.max(pw / photo.width, ph / photo.height);
     g.drawImage(photo, px + (pw - photo.width * sc) / 2, py + (ph - photo.height * sc) / 2 + 24, photo.width * sc, photo.height * sc);
   } else {
     g.fillStyle = '#F2F1EC'; g.fillRect(px, py, pw, ph);
-    g.fillStyle = COBALT; g.font = `800 150px ${LOGO}`; g.textAlign = 'center'; g.fillText('AP', 350, py + ph / 2); g.textAlign = 'left';
+    g.fillStyle = COBALT; g.font = `800 160px ${LOGO}`; g.textAlign = 'center'; g.fillText('AP', 350, py + ph / 2); g.textAlign = 'left';
   }
   g.restore();
-  g.strokeStyle = LINE; g.lineWidth = 2; roundRect(g, px, py, pw, ph, 22); g.stroke();
-  // text block, set like the site's hero: eyebrow, bold name, cobalt line with the amber marker
-  eyebrow(g, "HEY, I'M ANUJ", 56, 664, EYEBROW);
-  g.fillStyle = INK; g.font = `700 70px ${SANS}`; track(g, -2);
-  g.fillText('Anuj Pal', 54, 726); track(g, 0);
-  g.font = `500 34px ${SANS}`; const role = 'Java Backend Developer'; const rw = g.measureText(role).width;
-  g.fillStyle = 'rgba(201,138,43,.26)'; g.fillRect(56, 790, rw, 12);       // amber marker under the line, as on the site
-  g.fillStyle = COBALT; g.fillText(role, 56, 784);
-  g.fillStyle = MUTED; g.font = `500 25px ${SANS}`;
-  g.fillText('B.Tech CSE (AI & ML) · AKTU · Class of 2027', 56, 836);
-  // footer band, like the site's footer: navy with amber text
-  g.fillStyle = FOOT; g.fillRect(0, 892, 700, 148);
-  g.fillStyle = FOOT_INK; g.font = `600 25px ${SANS}`;
-  g.fillText('Java · Spring Boot · PostgreSQL · Docker', 56, 940);
-  g.fillStyle = FOOT_MUTED; g.font = `500 22px ${SANS}`;
-  g.fillText('anujpal.vercel.app', 56, 988);
+  // name, role (cobalt + amber marker, as on the site), one muted line
+  g.fillStyle = INK; g.font = `700 92px ${SANS}`; track(g, -2.5);
+  g.fillText('Anuj Pal', M - 3, 700); track(g, 0);
+  g.font = `600 44px ${SANS}`; const role = 'Java Backend Developer'; const rw = g.measureText(role).width;
+  g.fillStyle = 'rgba(201,138,43,.28)'; g.fillRect(M, 778, rw, 16);
+  g.fillStyle = COBALT; g.fillText(role, M, 770);
+  g.fillStyle = MUTED; g.font = `500 36px ${SANS}`;
+  g.fillText('B.Tech CSE · AKTU · 2027', M, 836);
+  // footer band in the site's navy with amber text
+  g.fillStyle = FOOT; g.fillRect(0, 902, 700, 138);
+  g.fillStyle = FOOT_INK; g.font = `600 36px ${SANS}`;
+  g.fillText('Spring Boot · PostgreSQL · Docker', M, 968);
   slotHole(g);
   return c;
 }
 
 function drawBack() {
-  // the back is the site's footer: navy, big wide headline, "Say hello" contacts in amber
+  // the site's footer: navy, wide headline, contacts in amber
   const [c, g] = blank();
   g.textBaseline = 'middle';
   g.fillStyle = FOOT; g.fillRect(0, 0, 700, 1040);
-  g.font = `800 78px ${LOGO}`; track(g, -1.5);
-  g.fillStyle = '#E9E6F2'; g.fillText("Let's build", 56, 190); g.fillText('something', 56, 276);
-  g.fillStyle = FOOT_INK; g.fillText('reliable.', 56, 362); track(g, 0);
-  eyebrow(g, 'SAY HELLO', 56, 470, FOOT_MUTED);
-  g.font = `500 28px ${SANS}`; g.fillStyle = FOOT_INK;
-  ['sout.anujpal@gmail.com', 'github.com/Anujpal-15th', 'linkedin.com/in/anuj-pal-15th', 'leetcode.com/Anuj_15th'].forEach((l, i) => g.fillText(l, 56, 530 + i * 54));
-  g.fillStyle = 'rgba(240,184,102,.5)'; g.fillRect(56, 790, 588, 2);
-  g.fillStyle = FOOT_MUTED; g.font = `500 24px ${SANS}`; g.fillText('Meerut, India', 56, 846);
-  logo(g, 56, 940, 56, '#E9E6F2');
+  g.font = `800 88px ${LOGO}`; track(g, -2);
+  g.fillStyle = '#E9E6F2'; g.fillText("Let's build", M, 190); g.fillText('something', M, 288);
+  g.fillStyle = FOOT_INK; g.fillText('reliable.', M, 386); track(g, 0);
+  // say hello
+  g.fillStyle = AMBER; g.fillRect(M, 500, 34, 5);
+  g.fillStyle = FOOT_MUTED; g.font = `600 34px ${SANS}`; track(g, 4); g.fillText('SAY HELLO', M + 50, 503); track(g, 0);
+  g.font = `500 36px ${SANS}`; g.fillStyle = FOOT_INK;
+  ['sout.anujpal@gmail.com', 'github.com/Anujpal-15th', 'leetcode.com/Anuj_15th'].forEach((l, i) => g.fillText(l, M, 580 + i * 66));
+  g.fillStyle = 'rgba(240,184,102,.45)'; g.fillRect(M, 800, 700 - 2 * M, 3);
+  logo(g, M, 900, 64, '#E9E6F2');
+  g.fillStyle = FOOT_MUTED; g.font = `500 34px ${SANS}`; g.textAlign = 'right'; g.fillText('anujpal.vercel.app', 700 - M, 904); g.textAlign = 'left';
   slotHole(g);
   return c;
 }
 
 function drawBand() {
-  // cobalt strap in the site's accent, shaded at the edges, amber piping, logo + role print
+  // cobalt strap in the site's accent, shaded edges, amber piping, large print
   const c = document.createElement('canvas');
-  c.width = 1024; c.height = 112;
+  c.width = 1536; c.height = 160;
   const g = c.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, 0, 112);
-  gr.addColorStop(0, '#243F8F'); gr.addColorStop(0.5, COBALT); gr.addColorStop(1, '#243F8F');
-  g.fillStyle = gr; g.fillRect(0, 0, 1024, 112);
-  g.fillStyle = 'rgba(255,255,255,.045)';
-  for (let x = 0; x < 1024; x += 5) g.fillRect(x, 0, 2, 112);       // woven texture
-  g.fillStyle = '#F0B866'; g.fillRect(0, 9, 1024, 4); g.fillRect(0, 99, 1024, 4);
+  const gr = g.createLinearGradient(0, 0, 0, 160);
+  gr.addColorStop(0, '#22397F'); gr.addColorStop(0.5, COBALT); gr.addColorStop(1, '#22397F');
+  g.fillStyle = gr; g.fillRect(0, 0, 1536, 160);
+  g.fillStyle = 'rgba(255,255,255,.04)';
+  for (let x = 0; x < 1536; x += 6) g.fillRect(x, 0, 2, 160);
+  g.fillStyle = '#F0B866'; g.fillRect(0, 12, 1536, 6); g.fillRect(0, 142, 1536, 6);
   g.textBaseline = 'middle';
-  logo(g, 40, 54, 46, '#FFFFFF');
-  g.fillStyle = 'rgba(255,255,255,.88)'; g.font = `600 26px ${SANS}`; track(g, 4);
-  g.fillText('JAVA BACKEND DEVELOPER', 220, 57); track(g, 0);
-  logo(g, 660, 54, 46, '#FFFFFF');
-  g.fillStyle = 'rgba(255,255,255,.88)'; g.font = `600 26px ${SANS}`; track(g, 4);
-  g.fillText('ANUJPAL.VERCEL.APP', 830, 57); track(g, 0);
+  logo(g, 50, 74, 70, '#FFFFFF');
+  g.fillStyle = '#FFFFFF'; g.font = `600 44px ${SANS}`; track(g, 5);
+  g.fillText('JAVA BACKEND DEVELOPER', 330, 82); track(g, 0);
+  logo(g, 1010, 74, 70, '#FFFFFF');
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;

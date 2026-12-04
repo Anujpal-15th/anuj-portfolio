@@ -21,6 +21,12 @@ Update this file whenever something is done, decided or planned.
 
 ## History
 
+### 2026-12-05 — Card sharpness and composition
+- Blur cause: the card texture was ~6x its on-screen size, so the GPU down-sampled it heavily. Now it is printed at 2x the card's real on-screen size (scaled by screen density), so it samples near 1:1.
+- Card 15% bigger (about 258 × 383 px on desktop); page space for it raised (840px desktop, 700px phone).
+- Re-composed on one grid: 56-unit margins, one left edge for all text, no type under 34 units (~12px on screen). Front: logo + "ID 2026", photo, "Anuj Pal" 92, cobalt role with amber marker, one muted line, navy band with amber stack. Back: footer headline, SAY HELLO, three contacts, logo and address. Dropped the tiny labels that could never be sharp.
+- Ribbon print enlarged (~15px on screen), strap slightly wider.
+
 ### 2026-12-05 — First card design refined to match the site; new ribbon
 - Card now uses the site's own tokens: paper #F9F8F5, graphite text, cobalt #2D4FA8, amber #C98A2B, hairline #E7E5DF, navy footer #1C2133 with amber #F0B866.
 - Front set like the home page: "anuj." logo (Archivo, cobalt, amber dot) in a light header, framed photo, amber-dash eyebrow "HEY, I'M ANUJ", "Anuj Pal" in Inter 700 with tight tracking, "Java Backend Developer" in cobalt with the amber marker under it, degree in muted grey, footer band in navy with amber stack.

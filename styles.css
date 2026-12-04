@@ -217,7 +217,7 @@ header { position: relative; z-index: 15; }           /* menu button stays click
 .hero { display: grid; gap: 24px; }
 .hero { position: relative; }
 /* #badge only reserves the card's resting column; the canvas covers the whole hero so the card can swing over the text */
-.badge { height: 620px; margin-inline: auto; width: min(420px, 100%); }
+.badge { height: 700px; margin-inline: auto; width: min(420px, 100%); }
 .badge-canvas { position: absolute; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
 .badge-canvas.ready { opacity: 1; }
 html.grab, html.grab * { cursor: grab; }
@@ -228,5 +228,5 @@ html.grabbing, html.grabbing * { cursor: grabbing !important; user-select: none;
   .hero { grid-template-columns: minmax(0, 1fr) 400px; align-items: start; gap: 40px; }
   .hero .read { margin: 0; }
   /* reach up to the top of the window so the band hangs from the page edge */
-  .badge { height: 760px; margin-top: -156px; width: 100%; }
+  .badge { height: 840px; margin-top: -156px; width: 100%; }
 }

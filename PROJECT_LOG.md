@@ -21,6 +21,11 @@ Update this file whenever something is done, decided or planned.
 
 ## History
 
+### 2026-12-05 — Back to the first ID card design
+- Owner preferred the first design after trying four reference styles (dark holographic, Gravitee, black holder, charcoal).
+- Restored `lanyard.js` and `index.html` exactly as in commit `c8b7d08`: light card, navy header with "anuj.", large framed photo, ANUJ PAL, role, degree, navy stack strip, metal clip and ring, navy band with amber edges.
+- Removed the QR library (`vendor/qrcode.js`), no longer used. The other designs stay in git history (commits 2c693a9, 742b1e5, cb823a8, ddd54bf) if wanted later.
+
 ### 2026-12-05 — ID card in the style of the "ID card design" Dribbble shot (MD Rahat)
 - Owner picked https://dribbble.com/shots/27063995-ID-card-design (by MD Rahat). Took its style and grey palette, not its company branding; left out a phone number.
 - Front: charcoal speckled card, photo over faint arcs, lighter curve across the bottom, name "Anuj / Pal" in light Inter, "Java Backend Developer" pill, two-line "anujpal / .vercel.app", our own AP monogram, oval slot.

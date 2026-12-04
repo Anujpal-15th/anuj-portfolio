@@ -30,7 +30,7 @@ async function init() {
   scene.add(key, new THREE.AmbientLight(0xffffff, 0.35));
 
   await document.fonts.ready;
-  await Promise.allSettled([document.fonts.load('800 80px Archivo'), document.fonts.load('600 40px Inter'), document.fonts.load('500 30px Inter'), document.fonts.load('300 92px Inter'), document.fonts.load('400 25px Inter'), document.fonts.load('700 22px "JetBrains Mono"'), document.fonts.load('500 22px "JetBrains Mono"')]);
+  await Promise.allSettled([document.fonts.load('800 80px Archivo'), document.fonts.load('600 40px Inter'), document.fonts.load('500 30px Inter')]);
   const photo = await loadImage('assets/photo.jpg');
 
   // ---------- card ----------
@@ -38,27 +38,18 @@ async function init() {
   const card = new THREE.Group();
   const front = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), cardMaterial(drawFront(photo)));
   const back = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), cardMaterial(drawBack()));
-  front.position.z = 0.013;
-  back.position.z = -0.013;
+  front.position.z = 0.012;
+  back.position.z = -0.012;
   back.rotation.y = Math.PI;
-  // card body: thick charcoal plastic
-  const edge = new THREE.Mesh(roundedSlab(CW - 0.02, CH - 0.02, 0.13, 0.024), new THREE.MeshStandardMaterial({ color: 0x2b2d30, roughness: 0.55 }));
-  // lobster clasp through the oval slot at the top
-  const metal = new THREE.MeshStandardMaterial({ color: 0xdfe2e8, metalness: 1, roughness: 0.18 });
-  const HOLE_Y = CH / 2 - 0.18;
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.026, 12, 40, Math.PI * 1.6), metal);
-  hook.rotation.set(0, Math.PI / 2, Math.PI * 0.7);
-  hook.position.set(0, HOLE_Y + 0.07, 0);
-  const clip = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.22, 8, 20), metal);
-  clip.position.set(0, CH / 2 + 0.17, 0);
-  const lever = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.05), metal);
-  lever.position.set(0.085, CH / 2 + 0.12, 0); lever.rotation.z = -0.35;
-  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 14), metal);
-  pin.position.set(0, CH / 2 + 0.38, 0);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.024, 12, 36), metal);
-  ring.rotation.y = Math.PI / 2;
-  ring.position.set(0, CH / 2 + 0.55, 0);
-  card.add(edge, front, back, hook, clip, lever, pin, ring);
+  // thin edge so the card reads as a solid object when it turns
+  const edge = new THREE.Mesh(roundedSlab(CW - 0.02, CH - 0.02, 0.11, 0.022), new THREE.MeshStandardMaterial({ color: 0xe9e6dd, roughness: 0.6 }));
+  // metal clip at the top of the card
+  const metal = new THREE.MeshStandardMaterial({ color: 0xc9ccd4, metalness: 1, roughness: 0.28 });
+  const clip = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.07), metal);
+  clip.position.set(0, CH / 2 + 0.02, 0);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 10, 28), metal);
+  ring.position.set(0, CH / 2 + 0.2, 0);
+  card.add(edge, front, back, clip, ring);
   scene.add(card);
 
   // ---------- band ----------
@@ -70,7 +61,7 @@ async function init() {
     pts.push(new THREE.Vector3(anchor.x, anchor.y - i * SEG, 0));
     prev.push(pts[i].clone());
   }
-  const HANG = CH / 2 + 0.66;      // clasp ring to card centre
+  const HANG = CH / 2 + 0.32;      // clip ring to card centre
   const C = new THREE.Vector3(0, pts[N - 1].y - HANG, 0), Cprev = C.clone();
 
   const bandTex = drawBand();
@@ -202,13 +193,13 @@ async function init() {
     curve.points.forEach((p, i) => p.copy(i === N - 1 ? ringWorld : pts[i]));
     curve.updateArcLengths();
     const pos = bandGeo.attributes.position.array, uv = bandGeo.attributes.uv.array;
-    const W = 0.19, length = curve.getLength();
+    const W = 0.17, length = curve.getLength();
     for (let i = 0; i < SAMPLES; i++) {
       const s = i / (SAMPLES - 1);
       const p = curve.getPointAt(s), tan = curve.getTangentAt(s);
       const side = tmp.set(-tan.y, tan.x, 0).normalize().multiplyScalar(W);
       pos.set([p.x - side.x, p.y - side.y, p.z - 0.01, p.x + side.x, p.y + side.y, p.z - 0.01], i * 6);
-      const u = (s * length) / 3.6;     // one print repeat per 3.6 units keeps the strap text at its true proportions
+      const u = (s * length) / 2.2;
       uv.set([u, 0, u, 1], i * 4);
     }
     bandGeo.attributes.position.needsUpdate = true;
@@ -351,7 +342,6 @@ async function init() {
     window.__badge = {
       run(sec) { for (let i = 0; i < sec / DT; i++) { step(DT, time); time += DT; if (i % 2) { render(); knock(DT * 2); } } render(); },
       moving: () => words.filter((w) => w.live).length,
-      flip() { yaw = Math.PI; yawVel = 0; render(); },
       grab(x, y) { dragging = true; target.set(x, y, 0); },
       drop() { dragging = false; },
       state: () => ({ C: C.toArray().map((v) => +v.toFixed(2)), P: pts[N - 1].toArray().map((v) => +v.toFixed(2)), bandLength: +curve.getLength().toFixed(2), yaw: +yaw.toFixed(2) }),
@@ -398,138 +388,82 @@ function blank() {
   return [c, g];
 }
 
-// card palette from the reference: charcoal greys, white type
-const CHAR = '#2E3033', CHAR2 = '#3A3C40', DEEP = '#0E1011', MID = '#626262', SOFT = '#959494', LIGHT = '#BDBEC0', PALE = '#DDDDDD', WHITE = '#FFFFFF', INK = '#0E1011';
-const SANS = 'Inter, Arial, sans-serif';
-
-function texture(g) {
-  // charcoal with a fine speckle, like printed matte plastic
-  g.fillStyle = CHAR; g.fillRect(0, 0, 700, 1040);
-  for (let i = 0; i < 9000; i++) {
-    g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.06)';
-    g.fillRect(Math.random() * 700, Math.random() * 1040, 2, 2);
-  }
-}
-
-function slot(g) {
-  // oval slot for the clasp
-  g.globalCompositeOperation = 'destination-out';
-  roundRect(g, 305, 46, 90, 34, 17); g.fill();
-  g.globalCompositeOperation = 'source-over';
-}
-
-function mark(g, x, y, s, color = WHITE) {
-  // "AP" monogram: two nested chevrons in a ring (our own mark)
-  g.strokeStyle = color; g.lineWidth = s * 0.11; g.lineCap = 'round'; g.lineJoin = 'round';
-  g.beginPath(); g.arc(x, y, s, 0, Math.PI * 2); g.stroke();
-  g.beginPath(); g.moveTo(x - s * 0.5, y + s * 0.42); g.lineTo(x - s * 0.08, y - s * 0.46); g.lineTo(x + s * 0.34, y + s * 0.42); g.stroke();
-  g.beginPath(); g.moveTo(x - s * 0.22, y + s * 0.1); g.lineTo(x + s * 0.12, y + s * 0.1); g.stroke();
-}
-
-function icon(g, kind, x, y) {
-  g.strokeStyle = PALE; g.fillStyle = PALE; g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round';
-  g.beginPath();
-  if (kind === 'web') { g.arc(x, y, 12, 0, Math.PI * 2); g.moveTo(x - 12, y); g.lineTo(x + 12, y); g.ellipse(x, y, 5.5, 12, 0, 0, Math.PI * 2); }
-  if (kind === 'mail') { g.rect(x - 13, y - 9, 26, 18); g.moveTo(x - 13, y - 9); g.lineTo(x, y + 2); g.lineTo(x + 13, y - 9); }
-  if (kind === 'code') { g.moveTo(x - 5, y - 9); g.lineTo(x - 13, y); g.lineTo(x - 5, y + 9); g.moveTo(x + 5, y - 9); g.lineTo(x + 13, y); g.lineTo(x + 5, y + 9); }
-  if (kind === 'pin') { g.moveTo(x, y + 14); g.bezierCurveTo(x - 16, y - 2, x - 10, y - 15, x, y - 15); g.bezierCurveTo(x + 10, y - 15, x + 16, y - 2, x, y + 14); g.moveTo(x + 4, y - 3); g.arc(x, y - 3, 4, 0, Math.PI * 2); }
-  if (kind === 'info') { g.arc(x, y, 13, 0, Math.PI * 2); g.moveTo(x, y - 1); g.lineTo(x, y + 6); }
-  g.stroke();
-  if (kind === 'info') { g.beginPath(); g.arc(x, y - 6, 1.8, 0, Math.PI * 2); g.fill(); }
-}
-
-function drawQR(g, x, y, size, text) {
-  // real QR code on a white tile, so a phone camera can open the portfolio
-  g.fillStyle = '#FFFFFF'; roundRect(g, x, y, size, size, 22); g.fill();
-  if (!window.qrcode) return;
-  const qr = window.qrcode(0, 'M'); qr.addData(text); qr.make();
-  const n = qr.getModuleCount(), pad = 16, cell = (size - pad * 2) / n;
-  g.fillStyle = INK;
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-    if (qr.isDark(r, c)) g.fillRect(x + pad + c * cell, y + pad + r * cell, Math.ceil(cell), Math.ceil(cell));
-  }
-}
+const INK = '#22252B', COBALT = '#2D4FA8', AMBER = '#E8A33D', NAVY = '#1C2133', PAPER = '#FBFAF7';
 
 function drawFront(photo) {
+  // layout is 700 x 1040; every line is sized and coloured to stay readable at about 220px on screen
   const [c, g] = blank();
+  g.fillStyle = PAPER; g.fillRect(0, 0, 700, 1040);
+  // header band
+  g.fillStyle = NAVY; g.fillRect(0, 0, 700, 168);
   g.textBaseline = 'middle';
-  texture(g);
-  // faint concentric arcs behind the photo
-  g.strokeStyle = 'rgba(255,255,255,.06)'; g.lineWidth = 40;
-  [260, 340, 420].forEach((r) => { g.beginPath(); g.arc(350, 420, r, Math.PI, 0); g.stroke(); });
-  // photo, faded into the card at the bottom
-  const top = 110, ph = 560;
+  g.fillStyle = '#FFFFFF'; g.font = '800 60px Archivo, Arial, sans-serif';
+  g.fillText('anuj', 50, 106);
+  g.fillStyle = AMBER; g.beginPath(); g.arc(50 + g.measureText('anuj').width + 17, 122, 10, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#FFFFFF'; g.font = '700 26px Inter, Arial, sans-serif'; g.textAlign = 'right';
+  g.fillText('ENGINEER ID · 2026', 650, 106); g.textAlign = 'left';
+  // slot for the clip
+  g.globalCompositeOperation = 'destination-out';
+  roundRect(g, 290, 30, 120, 26, 13); g.fill();
+  g.globalCompositeOperation = 'source-over';
+  // photo: large, with a thin frame
+  const px = 120, py = 200, pw = 460, ph = 480;
+  g.fillStyle = '#D9DCE3'; roundRect(g, px - 4, py - 4, pw + 8, ph + 8, 30); g.fill();
+  g.save(); roundRect(g, px, py, pw, ph, 26); g.clip();
   if (photo) {
-    g.save(); roundRect(g, 0, top, 700, ph, 0); g.clip();
-    const sc = Math.max(700 / photo.width, ph / photo.height) * 1.02;
-    g.drawImage(photo, (700 - photo.width * sc) / 2, top + (ph - photo.height * sc) / 2 + 10, photo.width * sc, photo.height * sc);
-    const f = g.createLinearGradient(0, top, 0, top + 90); f.addColorStop(0, CHAR); f.addColorStop(1, 'rgba(46,48,51,0)');
-    g.fillStyle = f; g.fillRect(0, top, 700, 90);
-    g.restore();
+    const sc = Math.max(pw / photo.width, ph / photo.height);
+    g.drawImage(photo, px + (pw - photo.width * sc) / 2, py + (ph - photo.height * sc) / 2, photo.width * sc, photo.height * sc);
+  } else {
+    const grad = g.createLinearGradient(px, py, px + pw, py + ph);
+    grad.addColorStop(0, COBALT); grad.addColorStop(1, '#16255A');
+    g.fillStyle = grad; g.fillRect(px, py, pw, ph);
+    g.fillStyle = 'rgba(255,255,255,.92)'; g.font = '800 160px Archivo, Arial, sans-serif'; g.textAlign = 'center';
+    g.fillText('AP', px + pw / 2, py + ph / 2 + 6); g.textAlign = 'left';
   }
-  // lighter curve sweeping across the lower card
-  g.fillStyle = CHAR2;
-  g.beginPath(); g.moveTo(0, 600); g.bezierCurveTo(220, 560, 520, 560, 700, 660); g.lineTo(700, 1040); g.lineTo(0, 1040); g.closePath(); g.fill();
-  g.fillStyle = 'rgba(14,16,17,.55)';
-  g.beginPath(); g.moveTo(700, 720); g.bezierCurveTo(560, 760, 470, 900, 520, 1040); g.lineTo(700, 1040); g.closePath(); g.fill();
-  // name in a light, elegant weight
-  g.fillStyle = WHITE; g.font = `300 92px ${SANS}`;
-  g.fillText('Anuj', 46, 690); g.fillText('Pal', 46, 786);
-  // title pill
-  g.font = `500 22px ${SANS}`; const t = 'Java Backend Developer'; const tw = g.measureText(t).width + 36;
-  g.fillStyle = 'rgba(255,255,255,.16)'; roundRect(g, 48, 846, tw, 40, 20); g.fill();
-  g.fillStyle = PALE; g.fillText(t, 66, 867);
-  // bottom: two-line wordmark left, monogram right
-  g.fillStyle = WHITE; g.font = `500 30px ${SANS}`;
-  g.fillText('anujpal', 48, 946); g.fillText('.vercel.app', 48, 984);
-  mark(g, 610, 962, 34);
-  slot(g);
+  g.restore();
+  // name, role, degree: large and dark
+  g.textAlign = 'center';
+  g.fillStyle = INK; g.font = '800 80px Archivo, Arial, sans-serif';
+  g.fillText('ANUJ PAL', 350, 752);
+  g.fillStyle = COBALT; g.font = '700 40px Inter, Arial, sans-serif';
+  g.fillText('Java Backend Developer', 350, 818);
+  g.fillStyle = '#22252B'; g.font = '600 31px Inter, Arial, sans-serif';
+  g.fillText('B.Tech CSE (AI & ML) · AKTU · 2027', 350, 866);
+  // stack strip
+  g.fillStyle = NAVY; g.fillRect(0, 906, 700, 62);
+  g.fillStyle = '#FFFFFF'; g.font = '700 25px Inter, Arial, sans-serif';
+  g.fillText('JAVA · SPRING BOOT · POSTGRESQL · DOCKER', 350, 938);
+  // address
+  g.fillStyle = INK; g.font = '700 28px Inter, Arial, sans-serif';
+  g.fillText('anujpal.vercel.app', 350, 1003);
+  g.textAlign = 'left';
   return c;
 }
 
 function drawBack() {
   const [c, g] = blank();
-  g.textBaseline = 'middle';
-  texture(g);
-  g.fillStyle = WHITE; g.font = `500 40px ${SANS}`;
-  g.fillText('Anuj Pal', 48, 150);
-  g.font = `400 30px ${SANS}`; g.fillStyle = PALE; g.fillText('Java Backend Developer', 48, 196);
-  // contact rows with icons
-  [['web', 'anujpal.vercel.app'], ['mail', 'sout.anujpal@gmail.com'], ['code', 'github.com/Anujpal-15th']].forEach(([k, v], i) => {
-    const y = 262 + i * 50; icon(g, k, 66, y);
-    g.fillStyle = PALE; g.font = `400 25px ${SANS}`; g.fillText(v, 100, y);
-  });
-  const rule = (y) => { g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 2; g.beginPath(); g.moveTo(330, y); g.lineTo(640, y); g.stroke(); };
-  rule(420);
-  // based in
-  icon(g, 'pin', 66, 470); g.fillStyle = WHITE; g.font = `500 32px ${SANS}`; g.fillText('Based In', 100, 470);
-  g.fillStyle = PALE; g.font = `400 23px ${SANS}`; g.fillText('Meerut, Uttar Pradesh', 100, 512); g.fillText('India', 100, 544);
-  rule(590);
-  // card information
-  icon(g, 'info', 66, 640); g.fillStyle = WHITE; g.font = `500 32px ${SANS}`; g.fillText('Card Information', 100, 640);
-  g.fillStyle = PALE; g.font = `400 23px ${SANS}`;
-  ['Developer ID: AP-2027-JAVA', 'Stack: Spring Boot · PostgreSQL', 'Issued: Dec 2026'].forEach((l, i) => g.fillText(l, 100, 684 + i * 34));
-  // QR bottom-left, lighter wave bottom-right with the mark
-  drawQR(g, 48, 806, 196, 'https://anujpal.vercel.app');
-  g.fillStyle = LIGHT;
-  g.beginPath(); g.moveTo(330, 1040); g.bezierCurveTo(380, 930, 470, 880, 700, 870); g.lineTo(700, 1040); g.closePath(); g.fill();
-  mark(g, 600, 966, 32, DEEP);
-  slot(g);
+  g.fillStyle = NAVY; g.fillRect(0, 0, 700, 1040);
+  g.globalCompositeOperation = 'destination-out';
+  roundRect(g, 290, 34, 120, 26, 13); g.fill();
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#E9E6F2'; g.font = '800 78px Archivo, Arial, sans-serif';
+  ['If found,', 'please', 'hire.'].forEach((l, i) => g.fillText(l, 60, 250 + i * 88));
+  g.fillStyle = AMBER; g.fillRect(60, 520, 70, 6);
+  g.fillStyle = '#AEB4C4'; g.font = '500 28px Inter, Arial, sans-serif';
+  ['sout.anujpal@gmail.com', 'github.com/Anujpal-15th', 'linkedin.com/in/anuj-pal-15th', 'leetcode.com/Anuj_15th'].forEach((l, i) => g.fillText(l, 60, 600 + i * 56));
+  g.fillStyle = AMBER; g.font = '700 26px Inter, Arial, sans-serif';
+  g.fillText('anujpal.vercel.app', 60, 960);
   return c;
 }
 
 function drawBand() {
-  // white woven strap with a soft grey print
   const c = document.createElement('canvas');
-  c.width = 1024; c.height = 112;
+  c.width = 1024; c.height = 96;
   const g = c.getContext('2d');
-  g.fillStyle = '#EDEDED'; g.fillRect(0, 0, 1024, 112);
-  g.fillStyle = 'rgba(0,0,0,.035)';
-  for (let x = 0; x < 1024; x += 6) g.fillRect(x, 0, 2, 112);
-  g.fillStyle = 'rgba(0,0,0,.18)';
-  for (let x = 4; x < 1024; x += 16) { g.fillRect(x, 10, 9, 2); g.fillRect(x, 100, 9, 2); }
-  g.textBaseline = 'middle'; g.fillStyle = '#4A4C50'; g.font = `500 36px ${SANS}`;
-  g.fillText('ANUJ PAL', 60, 57); g.fillText('·', 290, 57); g.fillText('JAVA BACKEND', 340, 57); g.fillText('·', 660, 57); g.fillText('ANUJPAL.VERCEL.APP', 700, 57);
+  g.fillStyle = NAVY; g.fillRect(0, 0, 1024, 96);
+  g.fillStyle = AMBER; g.fillRect(0, 6, 1024, 4); g.fillRect(0, 86, 1024, 4);
+  g.fillStyle = '#E9E6F2'; g.font = '800 40px Archivo, Arial, sans-serif'; g.textBaseline = 'middle';
+  g.fillText('ANUJ PAL  •  JAVA BACKEND  •', 24, 50);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
